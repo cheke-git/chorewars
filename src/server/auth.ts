@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
+import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'crypto';
 import { SignJWT, jwtVerify } from 'jose';
 
 export interface AuthSession {
@@ -41,6 +41,14 @@ export function generateInviteCode(length = 6): string {
   let code = '';
   for (let i = 0; i < length; i += 1) {
     code += INVITE_ALPHABET[bytes[i] % INVITE_ALPHABET.length];
+  }
+  return code;
+}
+
+export function generateNumericCode(length = 6): string {
+  let code = '';
+  for (let i = 0; i < length; i += 1) {
+    code += String(randomInt(0, 10));
   }
   return code;
 }

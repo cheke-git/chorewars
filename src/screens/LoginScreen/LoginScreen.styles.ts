@@ -68,6 +68,50 @@ export const styles = StyleSheet.create({
     gap: Spacing.sm,
     marginTop: Spacing.xs,
   },
+  forgotLinkBtn: {
+    alignSelf: 'flex-end',
+    paddingVertical: 2,
+  },
+  forgotLinkText: {
+    color: Colors.brandOrange,
+    fontSize: Typography.caption,
+    fontWeight: '700',
+  },
+  resetHeader: {
+    gap: 4,
+  },
+  resetTitle: {
+    color: Colors.textPrimary,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  resetDesc: {
+    color: Colors.textSecondary,
+    fontSize: Typography.caption,
+    lineHeight: 19,
+  },
+  codeInput: {
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 11,
+    color: Colors.textPrimary,
+    fontSize: 22,
+    fontWeight: '800',
+    textAlign: 'center',
+    letterSpacing: 6,
+  },
+  resendBtn: {
+    alignSelf: 'center',
+    paddingVertical: 4,
+  },
+  resendText: {
+    color: Colors.textSecondary,
+    fontSize: Typography.caption,
+    fontWeight: '700',
+  },
   apiFooter: {
     alignItems: 'center',
     gap: Spacing.xs,

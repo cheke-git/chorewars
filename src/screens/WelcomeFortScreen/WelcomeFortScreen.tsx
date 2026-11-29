@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
+import { EmailVerifyCard } from '@/components/EmailVerifyCard/EmailVerifyCard';
 import { FortBackground } from '@/components/FortBackground/FortBackground';
 import { PrimaryButton } from '@/components/PrimaryButton/PrimaryButton';
 import { Colors } from '@/constants/theme';
@@ -12,7 +13,14 @@ import { useApp } from '@/context/AppContext';
 import { styles } from './WelcomeFortScreen.styles';
 
 export function WelcomeFortScreen() {
-  const { session, joinFort, respondToInvitation, logout } = useApp();
+  const {
+    session,
+    joinFort,
+    respondToInvitation,
+    verifyEmail,
+    resendVerificationCode,
+    logout,
+  } = useApp();
   const [inviteCode, setInviteCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +75,14 @@ export function WelcomeFortScreen() {
             </View>
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+            {session.user.email && !session.user.emailVerified ? (
+              <EmailVerifyCard
+                email={session.user.email}
+                onVerify={verifyEmail}
+                onResend={resendVerificationCode}
+              />
+            ) : null}
 
             {session.pendingInvitations.length > 0 ? (
               <View style={styles.card}>

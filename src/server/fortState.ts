@@ -40,6 +40,7 @@ export function toUserDTO(u: typeof users.$inferSelect): UserDTO {
   return {
     id: u.id,
     email: u.email,
+    emailVerified: Boolean(u.emailVerifiedAt),
     guardianUserId: u.guardianUserId,
     isSupervised: Boolean(u.guardianUserId),
     hasGuardianPin: Boolean(u.guardianPinHash),

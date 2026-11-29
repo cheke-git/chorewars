@@ -117,6 +117,14 @@ interface AppContextValue {
     password: string,
     options?: { name?: string; avatarKey?: string }
   ) => Promise<SessionPayloadDTO>;
+  verifyEmail: (code: string) => Promise<void>;
+  resendVerificationCode: () => Promise<{
+    sent?: boolean;
+    skipped?: boolean;
+    alreadyVerified?: boolean;
+  }>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  resetPassword: (email: string, code: string, newPassword: string) => Promise<SessionPayloadDTO>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<SessionPayloadDTO | null>;
   refreshFort: () => Promise<void>;
@@ -332,6 +340,62 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return result.session;
     },
     []
+  );
+
+  const verifyEmail = useCallback(
+    async (code: string) => {
+      if (!token) throw new Error('Not authenticated.');
+      const result = await apiRequest<{ session: SessionPayloadDTO }>('/api/auth/verify-email', {
+        method: 'POST',
+        body: { code },
+        token,
+      });
+      setSession(result.session);
+    },
+    [token]
+  );
+
+  const resendVerificationCode = useCallback(async () => {
+    if (!token) throw new Error('Not authenticated.');
+    const result = await apiRequest<{
+      ok: boolean;
+      sent?: boolean;
+      skipped?: boolean;
+      alreadyVerified?: boolean;
+    }>('/api/auth/resend-verification', {
+      method: 'POST',
+      token,
+    });
+    if (result.alreadyVerified) {
+      const nextSession = await apiRequest<SessionPayloadDTO>('/api/auth/me', { token });
+      setSession(nextSession);
+    }
+    return result;
+  }, [token]);
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    await apiRequest<{ ok: boolean }>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+    });
+  }, []);
+
+  const resetPassword = useCallback(
+    async (email: string, code: string, newPassword: string) => {
+      const result = await apiRequest<AuthResponse>('/api/auth/reset-password', {
+        method: 'POST',
+        body: { email, code, newPassword },
+      });
+
+      await setStoredValue(STORAGE_KEYS.AUTH_TOKEN, result.token);
+      await syncSelectionAfterSession(result.token, result.session, lockedUserId, null);
+      setToken(result.token);
+      setSession(result.session);
+      setCochUnlocked(false);
+
+      return result.session;
+    },
+    [lockedUserId, syncSelectionAfterSession]
   );
 
   const logout = useCallback(async () => {
@@ -892,6 +956,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cochUnlocked,
       login,
       register,
+      verifyEmail,
+      resendVerificationCode,
+      requestPasswordReset,
+      resetPassword,
       logout,
       refreshSession,
       refreshFort,
@@ -941,6 +1009,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cochUnlocked,
       login,
       register,
+      verifyEmail,
+      resendVerificationCode,
+      requestPasswordReset,
+      resetPassword,
       logout,
       refreshSession,
       refreshFort,

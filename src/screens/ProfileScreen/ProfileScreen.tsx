@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CharacterAvatar } from '@/components/CharacterAvatar/CharacterAvatar';
 import { CharacterPicker } from '@/components/CharacterPicker/CharacterPicker';
+import { EmailVerifyCard } from '@/components/EmailVerifyCard/EmailVerifyCard';
 import {
   EvolutionModal,
   type EvolutionCeremonySpec,
@@ -37,6 +38,8 @@ export function ProfileScreen() {
     respondToInvitation,
     unlockDevice,
     verifyGuardianPin,
+    verifyEmail,
+    resendVerificationCode,
     logout,
   } = useApp();
 
@@ -266,6 +269,12 @@ export function ProfileScreen() {
               <Text style={styles.heroRank}>
                 {rank.title} • {activeUser.careerXp} Career XP
               </Text>
+              {isActingAsGuardian && session.user.email && session.user.emailVerified ? (
+                <View style={styles.verifiedPill}>
+                  <Feather name="check-circle" size={13} color={Colors.success} />
+                  <Text style={styles.verifiedPillText}>{session.user.email}</Text>
+                </View>
+              ) : null}
               <View style={styles.progressTrack}>
                 <View
                   style={[
@@ -347,6 +356,15 @@ export function ProfileScreen() {
                 </View>
               ) : null}
             </View>
+
+            {/* Email Verification (Guardian / Full Account only) */}
+            {isActingAsGuardian && session.user.email && !session.user.emailVerified ? (
+              <EmailVerifyCard
+                email={session.user.email}
+                onVerify={verifyEmail}
+                onResend={resendVerificationCode}
+              />
+            ) : null}
 
             {/* Pending Invitations (Guardian / Full Account only) */}
             {isActingAsGuardian && session.pendingInvitations.length > 0 ? (

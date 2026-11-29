@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { getDb, users } from '@/db';
 import { HttpError, handleApiError, hashSecret, signAuthToken } from '@/server/auth';
+import { createAndSendVerificationCode } from '@/server/email';
 import { buildSessionPayload } from '@/server/fortState';
 
 const registerSchema = z.object({
@@ -48,12 +49,25 @@ export async function POST(request: Request) {
         isAdult: true,
         avatarKey: parsed.data.avatarKey ?? 'parent-male',
       })
-      .returning({ id: users.id, email: users.email });
+      .returning({ id: users.id, email: users.email, name: users.name });
 
     const token = await signAuthToken({
       userId: created.id,
       email: created.email ?? email,
     });
+
+    // Best-effort verification code email; never block registration if delivery fails.
+    let verificationEmailSent = false;
+    try {
+      const delivery = await createAndSendVerificationCode({
+        userId: created.id,
+        email: created.email ?? email,
+        userName: created.name,
+      });
+      verificationEmailSent = delivery.sent;
+    } catch (emailError) {
+      console.error('[Register] Failed to send verification email:', emailError);
+    }
 
     const session = await buildSessionPayload(created.id);
 
@@ -61,6 +75,7 @@ export async function POST(request: Request) {
       {
         token,
         session,
+        verificationEmailSent,
       },
       { status: 201 }
     );

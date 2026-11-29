@@ -1,7 +1,9 @@
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { fortInvitations, getDb } from '@/db';
+import { fortInvitations, forts, getDb, users } from '@/db';
 import { HttpError, extractRouteParam, handleApiError, requireAuth } from '@/server/auth';
+import { sendFortInvitationEmail } from '@/server/email';
 import { buildFortState, requireFortCoch } from '@/server/fortState';
 
 const createInvitationSchema = z.object({
@@ -28,14 +30,42 @@ export async function POST(request: Request, params?: Record<string, string>) {
     }
 
     const db = getDb();
+    const targetEmail = parsed.data.targetEmail.toLowerCase();
+    const note = parsed.data.note?.trim() || null;
+
     await db.insert(fortInvitations).values({
       fortId,
       invitedByUserId: auth.userId,
-      targetEmail: parsed.data.targetEmail.toLowerCase(),
+      targetEmail,
       role: parsed.data.role,
-      note: parsed.data.note?.trim() || null,
+      note,
       status: 'pending',
     });
+
+    // Best-effort invite email; the in-app invitation record is already saved.
+    try {
+      const [[fortRow], [inviterRow]] = await Promise.all([
+        db
+          .select({ name: forts.name, inviteCode: forts.inviteCode })
+          .from(forts)
+          .where(eq(forts.id, fortId))
+          .limit(1),
+        db.select({ name: users.name }).from(users).where(eq(users.id, auth.userId)).limit(1),
+      ]);
+
+      if (fortRow) {
+        await sendFortInvitationEmail({
+          to: targetEmail,
+          fortName: fortRow.name,
+          invitedByName: inviterRow?.name ?? 'Commander',
+          role: parsed.data.role,
+          note,
+          inviteCode: fortRow.inviteCode,
+        });
+      }
+    } catch (emailError) {
+      console.error('[Invitations] Failed to send Fort invitation email:', emailError);
+    }
 
     const fortState = await buildFortState(fortId);
     return Response.json(fortState, { status: 201 });

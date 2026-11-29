@@ -16,6 +16,7 @@ export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked';
 export interface UserDTO {
   id: string;
   email: string | null;
+  emailVerified: boolean;
   guardianUserId: string | null;
   isSupervised: boolean;
   hasGuardianPin: boolean;

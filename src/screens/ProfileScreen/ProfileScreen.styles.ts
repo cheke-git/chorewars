@@ -145,6 +145,23 @@ export const styles = StyleSheet.create({
     fontSize: Typography.label,
     fontWeight: '700',
   },
+  verifiedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(34, 197, 94, 0.14)',
+    borderWidth: 1,
+    borderColor: Colors.success,
+    borderRadius: Radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginTop: 2,
+  },
+  verifiedPillText: {
+    color: Colors.success,
+    fontSize: Typography.caption,
+    fontWeight: '700',
+  },
   progressTrack: {
     width: '100%',
     height: 8,

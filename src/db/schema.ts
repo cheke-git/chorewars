@@ -12,6 +12,7 @@ import {
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   email: text('email').unique(),
+  emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
   passwordHash: text('password_hash'),
   guardianUserId: uuid('guardian_user_id').references((): AnyPgColumn => users.id, {
     onDelete: 'cascade',
@@ -137,5 +138,18 @@ export const rewards = pgTable('rewards', {
   poolAmountCents: integer('pool_amount_cents'),
   excludedUserIds: jsonb('excluded_user_ids').$type<string[]>().notNull().default([]),
   isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const emailCodes = pgTable('email_codes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  email: text('email').notNull(),
+  purpose: text('purpose').notNull(), // 'verify_email' | 'reset_password'
+  codeHash: text('code_hash').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
