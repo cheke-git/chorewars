@@ -2,10 +2,10 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 export const STORAGE_KEYS = {
-  AUTH_TOKEN: 'cw_auth_token',
-  ACTIVE_USER_ID: 'cw_active_user_id',
-  ACTIVE_FORT_ID: 'cw_active_fort_id',
-  LOCKED_USER_ID: 'cw_locked_user_id',
+  AUTH_TOKEN: 'ct_auth_token',
+  ACTIVE_USER_ID: 'ct_active_user_id',
+  ACTIVE_FORT_ID: 'ct_active_fort_id',
+  LOCKED_USER_ID: 'ct_locked_user_id',
 } as const;
 
 export async function getStoredValue(key: string): Promise<string | null> {

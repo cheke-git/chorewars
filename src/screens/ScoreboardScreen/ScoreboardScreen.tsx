@@ -153,7 +153,7 @@ export function ScoreboardScreen() {
               {fortState.recentRuns.length === 0 ? (
                 <View style={styles.emptyCard}>
                   <Text style={styles.emptyText}>
-                    Complete a mission on the Battle Board to kick off the war!
+                    Complete a mission on the Battle Board to kick off the action!
                   </Text>
                 </View>
               ) : (

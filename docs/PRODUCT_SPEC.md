@@ -1,12 +1,12 @@
-# Chore Wars — Product Spec, Gamification & Roadmap
+# Chore Troopers — Product Spec, Gamification & Roadmap
 
-> A lightweight, living product & technical spec for **Chore Wars** — capturing the vision, unified multi-Fort identity model, gamification loop, Promotion Ceremony hook, monetization path, and phased build plan.
+> A lightweight, living product & technical spec for **Chore Troopers** (`choretroopers.com`) — capturing the vision, unified multi-Fort identity model, gamification loop, Promotion Ceremony hook, monetization path, and phased build plan.
 
 ---
 
 ## 1. Vision & Core Concept
 
-**Chore Wars** turns household chores into an RPG-inspired competition inside shared **Forts** (households).
+**Chore Troopers** turns household chores into an RPG-inspired competition inside shared **Forts** (households).
 
 A **Commander in Chief (CoCh)** sets up a Fort in under a minute using a quick home wizard (house type, bedrooms, bathrooms, kitchen, yard, pets). Users aren't locked to a single home: a user can own zero, one, or many Forts, join relatives' or roommates' Forts (e.g., visiting Grandpa's Fort for a month), and supervise kid accounts with full guardian control.
 

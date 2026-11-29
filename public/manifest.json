@@ -1,7 +1,7 @@
 {
-  "name": "Chore Wars",
-  "short_name": "Chore Wars",
-  "description": "Turn household chores into an epic family RPG.",
+  "name": "Chore Troopers",
+  "short_name": "Chore Troopers",
+  "description": "Turn household chores into an epic family adventure.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

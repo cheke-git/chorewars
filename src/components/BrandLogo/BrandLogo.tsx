@@ -11,7 +11,7 @@ export function BrandLogo() {
       style={styles.logo}
       resizeMode="contain"
       accessibilityRole="image"
-      accessibilityLabel="Chore Wars logo"
+      accessibilityLabel="Chore Troopers logo"
     />
   );
 }

@@ -40,7 +40,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 
-## Chore Wars Conventions
+## Chore Troopers Conventions
 
 - **Styling**: Use plain React Native `StyleSheet` placed in a dedicated `.styles.ts` file next to each component or screen (e.g., `LoginScreen.tsx` + `LoginScreen.styles.ts`). Prefer a single cross-platform React Native `StyleSheet` implementation over platform-split `.web.tsx` + raw CSS workarounds unless a platform gap makes splitting genuinely unavoidable.
 - **Route separation**: Keep `src/app/` strictly for Expo Router route files (`_layout.tsx`, screen entrypoints, and `api/*+api.ts` routes). Place screen implementations and their `.styles.ts` files under `src/screens/` and reusable UI under `src/components/`.

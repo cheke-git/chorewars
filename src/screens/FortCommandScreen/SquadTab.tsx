@@ -77,7 +77,7 @@ export function SquadTab({ saving, runAction }: SquadTabProps) {
 
   const handleShareInviteCode = async () => {
     const code = fortState.fort.inviteCode;
-    const message = `Join ${fortState.fort.name} on Chore Wars! Use invite code: ${code}`;
+    const message = `Join ${fortState.fort.name} on Chore Troopers! Use invite code: ${code}`;
     try {
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(code);
@@ -96,8 +96,8 @@ export function SquadTab({ saving, runAction }: SquadTabProps) {
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Fort Invite Code</Text>
         <Text style={styles.helperText}>
-          Share this code with family members who already have a Chore Wars account so they can join{' '}
-          {fortState.fort.name}.
+          Share this code with family members who already have a Chore Troopers account so they can
+          join {fortState.fort.name}.
         </Text>
         <View style={styles.inviteCodeBox}>
           <Text style={styles.inviteCodeText}>{fortState.fort.inviteCode}</Text>
@@ -151,8 +151,8 @@ export function SquadTab({ saving, runAction }: SquadTabProps) {
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Invite by Email</Text>
         <Text style={styles.helperText}>
-          Send a direct invitation to another adult or guardian&apos;s Chore Wars email. They can
-          accept (and bring their supervised kids along!) from their Profile tab.
+          Send a direct invitation to another adult or guardian&apos;s Chore Troopers email. They
+          can accept (and bring their supervised kids along!) from their Profile tab.
         </Text>
         <TextInput
           value={inviteEmail}

@@ -1,17 +1,19 @@
 {
   "expo": {
-    "name": "Chore Wars",
-    "slug": "chorewars",
+    "name": "Chore Troopers",
+    "slug": "choretroopers",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "chorewars",
+    "scheme": "choretroopers",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000033",
     "ios": {
+      "bundleIdentifier": "com.choretroopers.app",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.choretroopers.app",
       "adaptiveIcon": {
         "backgroundColor": "#000033",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
