@@ -334,7 +334,7 @@ export function FortWizardScreen() {
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.container}>
             <View style={styles.topRow}>
-              <BrandLogo />
+              <BrandLogo variant="compact" size="sm" />
               <Pressable
                 onPress={() => {
                   if (hasExistingForts) {

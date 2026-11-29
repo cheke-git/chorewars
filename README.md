@@ -9,7 +9,7 @@ Universal React Native + Expo Router app with Expo Router API routes (`+api.ts`)
 ```text
 chorewars/
 ├── api/                    # Vercel serverless entrypoint bridging to dist/server
-├── assets/images/          # App icons and original cw-logo-splash.png
+├── assets/images/          # App icons and Chore Troopers logo lockups (ct-logo-full.png, ct-logo-compact.png)
 ├── src/
 │   ├── app/                # Expo Router routes & API endpoints (src/app/api/*+api.ts)
 │   ├── components/         # Reusable UI components (each with a paired .styles.ts file)

@@ -32,7 +32,7 @@ export function ProfilePickerScreen() {
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <View style={styles.container}>
-            <BrandLogo />
+            <BrandLogo variant="compact" size="md" />
 
             <View style={styles.header}>
               <Text style={styles.fortName}>{fortState?.fort.name ?? 'Your Squad'}</Text>
