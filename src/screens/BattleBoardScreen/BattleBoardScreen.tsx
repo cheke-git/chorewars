@@ -27,6 +27,7 @@ import { useToast } from '@/context/ToastContext';
 import {
   formatRecurrence,
   getRankInfo,
+  needsProfileSetup,
   type FortMemberDTO,
   type TaskDTO,
 } from '@/shared/types';
@@ -279,6 +280,22 @@ export function BattleBoardScreen() {
                 </View>
               ) : null}
             </Pressable>
+
+            {!activeUser.isSupervised && needsProfileSetup(activeUser) ? (
+              <Pressable
+                onPress={() => router.push('/(tabs)/profile')}
+                style={styles.setupNudgeBanner}
+                accessibilityRole="button">
+                <Feather name="user-check" size={18} color={Colors.brandOrange} />
+                <View style={styles.setupNudgeMeta}>
+                  <Text style={styles.setupNudgeTitle}>Finish Setting Up Your Trooper</Text>
+                  <Text style={styles.setupNudgeSub}>
+                    Tap here to add your display name and pick your character portrait
+                  </Text>
+                </View>
+                <Feather name="chevron-right" size={18} color={Colors.textSecondary} />
+              </Pressable>
+            ) : null}
 
             {hasPendingEvolution ? (
               <Pressable

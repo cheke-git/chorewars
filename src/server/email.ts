@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { emailCodes, getDb } from '@/db';
-import type { MembershipRole } from '@/shared/types';
+import { DEFAULT_TROOPER_NAME, type MembershipRole } from '@/shared/types';
 
 import { HttpError, generateNumericCode, hashSecret } from './auth';
 
@@ -224,10 +224,16 @@ export async function createAndSendVerificationCode(params: {
     purpose: 'verify_email',
   });
 
+  const hasCustomName =
+    Boolean(params.userName.trim()) && params.userName.trim() !== DEFAULT_TROOPER_NAME;
+  const greeting = hasCustomName
+    ? `Welcome to Chore Troopers, ${params.userName}!`
+    : 'Welcome to Chore Troopers!';
+
   const html = renderBrandedEmail({
     preheader: `Your Chore Troopers verification code is ${code}`,
     heading: 'Verify your email',
-    greeting: `Welcome to Chore Troopers, ${params.userName}!`,
+    greeting,
     bodyHtml: `
       <p style="margin:0 0 20px 0;font-size:15px;line-height:22px;color:#CBD5E1;">
         Enter this 6-digit verification code in the app to confirm your email address:
@@ -245,7 +251,7 @@ export async function createAndSendVerificationCode(params: {
   });
 
   const text = [
-    `Welcome to Chore Troopers, ${params.userName}!`,
+    greeting,
     '',
     `Your 6-digit email verification code is: ${code}`,
     '',
@@ -272,10 +278,14 @@ export async function createAndSendPasswordResetCode(params: {
     purpose: 'reset_password',
   });
 
+  const hasCustomName =
+    Boolean(params.userName.trim()) && params.userName.trim() !== DEFAULT_TROOPER_NAME;
+  const greeting = hasCustomName ? `Hi ${params.userName},` : 'Hi there,';
+
   const html = renderBrandedEmail({
     preheader: `Your Chore Troopers password reset code is ${code}`,
     heading: 'Reset your password',
-    greeting: `Hi ${params.userName},`,
+    greeting,
     bodyHtml: `
       <p style="margin:0 0 20px 0;font-size:15px;line-height:22px;color:#CBD5E1;">
         We received a request to reset your Chore Troopers password. Enter this 6-digit code in the app to choose a new password:
@@ -293,7 +303,7 @@ export async function createAndSendPasswordResetCode(params: {
   });
 
   const text = [
-    `Hi ${params.userName},`,
+    greeting,
     '',
     `Your Chore Troopers password reset code is: ${code}`,
     '',
@@ -381,5 +391,87 @@ export async function sendFortInvitationEmail(params: {
     html,
     text,
     devLogCode: params.inviteCode,
+  });
+}
+
+export const EXIT_SURVEY_REASON_LABELS: Record<string, string> = {
+  poor_engagement: 'Poor engagement',
+  confusing_or_issues: 'Confusing usage or too many issues',
+  other: 'Other',
+};
+
+export async function sendAccountDeletedFeedbackEmail(params: {
+  reasons: string[];
+  comments?: string | null;
+  accountAgeDays: number;
+  careerXp: number;
+  fortCount: number;
+  supervisedCount: number;
+}): Promise<SendEmailResult> {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim();
+  if (!adminEmail) {
+    console.log(
+      `[Email:DEV] ADMIN_EMAIL not set. Account deleted feedback: reasons=[${params.reasons.join(', ')}] comments="${params.comments ?? ''}"`
+    );
+    return { sent: false, skipped: true };
+  }
+
+  const mappedReasons = params.reasons.map(
+    (key) => EXIT_SURVEY_REASON_LABELS[key] ?? key
+  );
+  const cleanComments = params.comments?.trim() || null;
+
+  const reasonsHtml =
+    mappedReasons.length > 0
+      ? `<ul style="margin:0 0 18px 0;padding-left:20px;color:#FFFFFF;font-size:15px;line-height:24px;">
+          ${mappedReasons.map((r) => `<li><strong>${escapeHtml(r)}</strong></li>`).join('')}
+        </ul>`
+      : `<p style="margin:0 0 18px 0;font-size:14px;color:#94A3B8;font-style:italic;">No reasons selected.</p>`;
+
+  const commentsHtml = cleanComments
+    ? `<div style="margin:0 0 20px 0;padding:14px 16px;background-color:#080B32;border-left:3px solid #FF5A00;border-radius:6px;font-size:14px;line-height:21px;color:#E2E8F0;white-space:pre-wrap;">${escapeHtml(cleanComments)}</div>`
+    : `<p style="margin:0 0 20px 0;font-size:14px;color:#94A3B8;font-style:italic;">No additional comments left.</p>`;
+
+  const html = renderBrandedEmail({
+    preheader:
+      mappedReasons.length > 0
+        ? `Account deleted: ${mappedReasons.join(', ')}`
+        : 'A Chore Troopers user deleted their account',
+    heading: 'Account Deleted Feedback',
+    greeting: 'A user just deleted their Chore Troopers account.',
+    bodyHtml: `
+      <p style="margin:0 0 8px 0;font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#FF5A00;">What could we improve?</p>
+      ${reasonsHtml}
+      <p style="margin:0 0 8px 0;font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#FF5A00;">Additional Comments</p>
+      ${commentsHtml}
+      <div style="padding:14px 16px;background-color:#080B32;border:1px solid #1E2659;border-radius:10px;font-size:13px;line-height:20px;color:#CBD5E1;">
+        <strong style="color:#FFFFFF;">Anonymized Account Context:</strong><br />
+        Account age: <strong>${params.accountAgeDays} day${params.accountAgeDays === 1 ? '' : 's'}</strong> &bull;
+        Career XP: <strong>${params.careerXp}</strong> &bull;
+        Forts: <strong>${params.fortCount}</strong> &bull;
+        Supervised profiles: <strong>${params.supervisedCount}</strong>
+      </div>
+    `,
+    footerNote:
+      'Sent automatically when a user deletes their account. Personal identifiers are omitted to respect deletion privacy.',
+  });
+
+  const text = [
+    'A user just deleted their Chore Troopers account.',
+    '',
+    `Reasons: ${mappedReasons.length > 0 ? mappedReasons.join(', ') : '(none selected)'}`,
+    `Comments: ${cleanComments ?? '(none)'}`,
+    '',
+    `Context: ${params.accountAgeDays}d old | ${params.careerXp} Career XP | ${params.fortCount} Forts | ${params.supervisedCount} supervised profiles`,
+  ].join('\n');
+
+  return sendEmail({
+    to: adminEmail,
+    subject:
+      mappedReasons.length > 0
+        ? `[Chore Troopers Exit] ${mappedReasons[0]}`
+        : '[Chore Troopers Exit] Account deleted',
+    html,
+    text,
   });
 }

@@ -4,23 +4,34 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
+import { CharacterPicker } from '@/components/CharacterPicker/CharacterPicker';
+import { DeleteAccountCard } from '@/components/DeleteAccountCard/DeleteAccountCard';
 import { EmailVerifyCard } from '@/components/EmailVerifyCard/EmailVerifyCard';
 import { FortBackground } from '@/components/FortBackground/FortBackground';
 import { PrimaryButton } from '@/components/PrimaryButton/PrimaryButton';
 import { Colors } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
+import { useToast } from '@/context/ToastContext';
+import { needsProfileSetup, normalizeAvatarKey } from '@/shared/types';
 
 import { styles } from './WelcomeFortScreen.styles';
 
 export function WelcomeFortScreen() {
   const {
     session,
+    updateMe,
+    deleteMyAccount,
     joinFort,
     respondToInvitation,
     verifyEmail,
     resendVerificationCode,
     logout,
   } = useApp();
+  const { showSuccess, showError } = useToast();
+
+  const [displayName, setDisplayName] = useState('');
+  const [avatarChoice, setAvatarChoice] = useState<string | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +39,27 @@ export function WelcomeFortScreen() {
   if (!session) {
     return null;
   }
+
+  const showProfileSetup = needsProfileSetup(session.user);
+  const selectedAvatar = avatarChoice ?? normalizeAvatarKey(session.user.avatarKey);
+
+  const handleSaveProfile = async () => {
+    const trimmed = displayName.trim();
+    if (!trimmed) {
+      showError('Enter your display name first.');
+      return;
+    }
+    setSavingProfile(true);
+    setError(null);
+    try {
+      await updateMe({ name: trimmed, avatarKey: selectedAvatar });
+      showSuccess(`Welcome aboard, ${trimmed}!`);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Could not save profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const handleJoin = async () => {
     if (inviteCode.trim().length < 4) {
@@ -68,13 +100,43 @@ export function WelcomeFortScreen() {
           <View style={styles.container}>
             <View style={styles.header}>
               <BrandLogo />
-              <Text style={styles.title}>Welcome, {session.user.name}!</Text>
+              <Text style={styles.title}>
+                {showProfileSetup ? 'Welcome, Trooper!' : `Welcome, ${session.user.name}!`}
+              </Text>
               <Text style={styles.subtitle}>
                 Start your own Fort or join a family/roommate Fort with an invite code.
               </Text>
             </View>
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+            {showProfileSetup ? (
+              <View style={styles.setupCard}>
+                <Text style={styles.cardTitle}>Personalize Your Trooper</Text>
+                <Text style={styles.cardDesc}>
+                  Choose your display name and character portrait so your squad knows who you are.
+                </Text>
+                <Text style={styles.fieldLabel}>Your Name</Text>
+                <TextInput
+                  value={displayName}
+                  onChangeText={setDisplayName}
+                  placeholder="Mom, Dad, Alex, etc."
+                  placeholderTextColor={Colors.textMuted}
+                  maxLength={40}
+                  style={styles.textInput}
+                />
+                <Text style={styles.fieldLabel}>Choose Character</Text>
+                <CharacterPicker selectedKey={selectedAvatar} onSelect={setAvatarChoice} />
+                <PrimaryButton
+                  label={savingProfile ? 'Saving...' : 'Save Trooper Profile'}
+                  variant="primary"
+                  disabled={savingProfile || !displayName.trim()}
+                  onPress={() => {
+                    void handleSaveProfile();
+                  }}
+                />
+              </View>
+            ) : null}
 
             {session.user.email && !session.user.emailVerified ? (
               <EmailVerifyCard
@@ -158,6 +220,8 @@ export function WelcomeFortScreen() {
               style={styles.signOutBtn}>
               <Text style={styles.signOutText}>Sign out ({session.user.email})</Text>
             </Pressable>
+
+            <DeleteAccountCard compactTrigger disabled={busy} onDelete={deleteMyAccount} />
           </View>
         </ScrollView>
       </SafeAreaView>

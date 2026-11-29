@@ -5,6 +5,7 @@ import { getDb, users } from '@/db';
 import { HttpError, handleApiError, hashSecret, signAuthToken } from '@/server/auth';
 import { createAndSendVerificationCode } from '@/server/email';
 import { buildSessionPayload } from '@/server/fortState';
+import { DEFAULT_TROOPER_NAME } from '@/shared/types';
 
 const registerSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address.'),
@@ -26,7 +27,6 @@ export async function POST(request: Request) {
     }
 
     const email = parsed.data.email.toLowerCase();
-    const fallbackName = email.split('@')[0]?.slice(0, 30) || 'Commander';
     const db = getDb();
 
     const [existing] = await db
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
         email,
         passwordHash: hashSecret(parsed.data.password),
         guardianPinHash: parsed.data.guardianPin ? hashSecret(parsed.data.guardianPin) : null,
-        name: parsed.data.name?.trim() || fallbackName,
+        name: parsed.data.name?.trim() || DEFAULT_TROOPER_NAME,
         isAdult: true,
         avatarKey: parsed.data.avatarKey ?? 'parent-male',
       })

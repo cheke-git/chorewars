@@ -99,6 +99,13 @@ interface FortMutationResponse {
   session: SessionPayloadDTO;
 }
 
+export type ExitSurveyReason = 'poor_engagement' | 'confusing_or_issues' | 'other';
+
+export interface DeleteAccountFeedback {
+  reasons?: ExitSurveyReason[];
+  comments?: string;
+}
+
 interface AppContextValue {
   isHydrating: boolean;
   token: string | null;
@@ -139,6 +146,7 @@ interface AppContextValue {
     isAdult?: boolean;
     guardianPin?: string;
   }) => Promise<void>;
+  deleteMyAccount: (password: string, feedback?: DeleteAccountFeedback) => Promise<void>;
   createSupervisedUser: (payload: {
     name: string;
     avatarKey: string;
@@ -511,6 +519,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     },
     [activeFortId, loadFortById, token, verifiedPin]
+  );
+
+  const deleteMyAccount = useCallback(
+    async (password: string, feedback?: DeleteAccountFeedback) => {
+      if (!token) throw new Error('Not authenticated.');
+      await apiRequest<{ deleted: boolean }>('/api/users/me', {
+        method: 'DELETE',
+        body: {
+          password,
+          reasons: feedback?.reasons ?? [],
+          comments: feedback?.comments?.trim() || undefined,
+        },
+        token,
+      });
+      await logout();
+    },
+    [logout, token]
   );
 
   const createSupervisedUser = useCallback(
@@ -969,6 +994,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       verifyGuardianPin,
       lockCoch,
       updateMe,
+      deleteMyAccount,
       createSupervisedUser,
       updateUser,
       claimEvolution,
@@ -1022,6 +1048,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       verifyGuardianPin,
       lockCoch,
       updateMe,
+      deleteMyAccount,
       createSupervisedUser,
       updateUser,
       claimEvolution,

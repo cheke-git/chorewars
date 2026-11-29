@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CharacterAvatar } from '@/components/CharacterAvatar/CharacterAvatar';
 import { CharacterPicker } from '@/components/CharacterPicker/CharacterPicker';
+import { DeleteAccountCard } from '@/components/DeleteAccountCard/DeleteAccountCard';
 import { EmailVerifyCard } from '@/components/EmailVerifyCard/EmailVerifyCard';
 import {
   EvolutionModal,
@@ -17,7 +18,7 @@ import { PrimaryButton } from '@/components/PrimaryButton/PrimaryButton';
 import { Colors } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/context/ToastContext';
-import { getRankInfo, normalizeAvatarKey } from '@/shared/types';
+import { getRankInfo, needsProfileSetup, normalizeAvatarKey } from '@/shared/types';
 
 import { styles } from './ProfileScreen.styles';
 
@@ -31,6 +32,7 @@ export function ProfileScreen() {
     refreshFort,
     selectFort,
     updateMe,
+    deleteMyAccount,
     updateUser,
     claimEvolution,
     joinFort,
@@ -265,6 +267,12 @@ export function ProfileScreen() {
                   </View>
                 </Pressable>
               )}
+
+              {isActingAsGuardian && needsProfileSetup(activeUser) && !isEditingName ? (
+                <Text style={styles.setupHintText}>
+                  Tap your name or portrait above to personalize your Trooper!
+                </Text>
+              ) : null}
 
               <Text style={styles.heroRank}>
                 {rank.title} • {activeUser.careerXp} Career XP
@@ -598,6 +606,11 @@ export function ProfileScreen() {
                   onPress={() => setUnlockPinModalOpen(true)}
                 />
               </View>
+            ) : null}
+
+            {/* Danger Zone: Delete Account (Guardian / Full Account only) */}
+            {isActingAsGuardian ? (
+              <DeleteAccountCard disabled={saving} onDelete={deleteMyAccount} />
             ) : null}
           </View>
         </ScrollView>

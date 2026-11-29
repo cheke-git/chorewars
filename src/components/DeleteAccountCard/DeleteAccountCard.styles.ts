@@ -1,0 +1,157 @@
+import { StyleSheet } from 'react-native';
+
+import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  card: {
+    backgroundColor: 'rgba(11, 11, 74, 0.94)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.45)',
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  cardTitle: {
+    color: Colors.error,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  sorryTitle: {
+    color: Colors.textPrimary,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  helperText: {
+    color: Colors.textSecondary,
+    fontSize: Typography.caption,
+    lineHeight: 19,
+  },
+  surveyBox: {
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  surveyPrompt: {
+    color: Colors.textPrimary,
+    fontSize: Typography.label,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  checkList: {
+    gap: Spacing.xs,
+  },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  checkRowActive: {
+    backgroundColor: 'rgba(255, 90, 0, 0.12)',
+    borderColor: Colors.brandOrange,
+  },
+  checkLabel: {
+    flex: 1,
+    color: Colors.textSecondary,
+    fontSize: Typography.label,
+    fontWeight: '600',
+  },
+  checkLabelActive: {
+    color: Colors.textPrimary,
+    fontWeight: '700',
+  },
+  label: {
+    color: Colors.textSecondary,
+    fontSize: Typography.label,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  input: {
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 11,
+    color: Colors.textPrimary,
+    fontSize: Typography.body,
+  },
+  commentsInput: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
+    color: Colors.textPrimary,
+    fontSize: Typography.label,
+    minHeight: 78,
+    textAlignVertical: 'top',
+  },
+  triggerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderWidth: 1,
+    borderColor: Colors.error,
+    borderRadius: Radius.md,
+    paddingVertical: 11,
+    paddingHorizontal: Spacing.md,
+  },
+  triggerText: {
+    color: Colors.error,
+    fontSize: Typography.label,
+    fontWeight: '800',
+  },
+  compactTriggerBtn: {
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  compactTriggerText: {
+    color: Colors.error,
+    fontSize: Typography.caption,
+    fontWeight: '700',
+  },
+  warningText: {
+    color: Colors.textMuted,
+    fontSize: Typography.caption,
+    lineHeight: 18,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  deleteConfirmBtn: {
+    flex: 1,
+    backgroundColor: Colors.error,
+    borderRadius: Radius.md,
+    paddingVertical: 13,
+    paddingHorizontal: Spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteConfirmBtnDisabled: {
+    opacity: 0.45,
+  },
+  deleteConfirmBtnText: {
+    color: Colors.textPrimary,
+    fontSize: Typography.body,
+    fontWeight: '800',
+  },
+});

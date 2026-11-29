@@ -50,6 +50,9 @@ export function SquadTab({ saving, runAction }: SquadTabProps) {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<MembershipRole>('recruit');
   const [inviteNote, setInviteNote] = useState('');
+  const [sendingInvite, setSendingInvite] = useState(false);
+  const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null);
+  const [savingKidForm, setSavingKidForm] = useState(false);
 
   // Add Supervised Character
   const [showAddKidForm, setShowAddKidForm] = useState(false);
@@ -185,20 +188,25 @@ export function SquadTab({ saving, runAction }: SquadTabProps) {
           style={styles.input}
         />
         <PrimaryButton
-          label={saving ? 'Sending...' : 'Send Invitation'}
+          label={sendingInvite ? 'Sending...' : 'Send Invitation'}
           variant="primary"
           disabled={saving || !inviteEmail.trim()}
-          onPress={() =>
+          onPress={() => {
+            setSendingInvite(true);
             void runAction(async () => {
-              await sendInvitation(fortState.fort.id, {
-                targetEmail: inviteEmail.trim(),
-                role: inviteRole,
-                note: inviteNote.trim() || undefined,
-              });
-              setInviteEmail('');
-              setInviteNote('');
-            }, 'Invitation sent!')
-          }
+              try {
+                await sendInvitation(fortState.fort.id, {
+                  targetEmail: inviteEmail.trim(),
+                  role: inviteRole,
+                  note: inviteNote.trim() || undefined,
+                });
+                setInviteEmail('');
+                setInviteNote('');
+              } finally {
+                setSendingInvite(false);
+              }
+            }, 'Invitation sent!');
+          }}
         />
 
         {pendingInvitations.length > 0 ? (
@@ -206,27 +214,37 @@ export function SquadTab({ saving, runAction }: SquadTabProps) {
             <View style={styles.divider} />
             <Text style={styles.label}>Pending Invitations ({pendingInvitations.length})</Text>
             <View style={styles.listStack}>
-              {pendingInvitations.map((inv) => (
-                <View key={inv.id} style={styles.itemRow}>
-                  <View style={styles.itemMeta}>
-                    <Text style={styles.itemTitle}>{inv.targetEmail}</Text>
-                    <Text style={styles.itemSub}>
-                      Role: {inv.role.toUpperCase()}
-                      {inv.note ? ` • "${inv.note}"` : ''}
-                    </Text>
+              {pendingInvitations.map((inv) => {
+                const isRevoking = revokingInviteId === inv.id;
+                return (
+                  <View key={inv.id} style={styles.itemRow}>
+                    <View style={styles.itemMeta}>
+                      <Text style={styles.itemTitle}>{inv.targetEmail}</Text>
+                      <Text style={styles.itemSub}>
+                        Role: {inv.role.toUpperCase()}
+                        {inv.note ? ` • "${inv.note}"` : ''}
+                      </Text>
+                    </View>
+                    <Pressable
+                      disabled={saving}
+                      onPress={() => {
+                        setRevokingInviteId(inv.id);
+                        void runAction(async () => {
+                          try {
+                            await revokeInvitation(inv.id);
+                          } finally {
+                            setRevokingInviteId(null);
+                          }
+                        }, `Revoked invitation to ${inv.targetEmail}.`);
+                      }}
+                      style={styles.smallDangerBtn}>
+                      <Text style={styles.smallDangerBtnText}>
+                        {isRevoking ? 'Revoking...' : 'Revoke'}
+                      </Text>
+                    </Pressable>
                   </View>
-                  <Pressable
-                    disabled={saving}
-                    onPress={() =>
-                      void runAction(async () => {
-                        await revokeInvitation(inv.id);
-                      }, `Revoked invitation to ${inv.targetEmail}.`)
-                    }
-                    style={styles.smallDangerBtn}>
-                    <Text style={styles.smallDangerBtnText}>Revoke</Text>
-                  </Pressable>
-                </View>
-              ))}
+                );
+              })}
             </View>
           </>
         ) : null}
@@ -283,22 +301,27 @@ export function SquadTab({ saving, runAction }: SquadTabProps) {
                 onPress={() => setShowAddKidForm(false)}
               />
               <PrimaryButton
-                label={saving ? 'Saving...' : 'Add Character'}
+                label={savingKidForm ? 'Saving...' : 'Add Character'}
                 variant="primary"
                 disabled={saving || !profileName.trim()}
-                onPress={() =>
+                onPress={() => {
+                  setSavingKidForm(true);
                   void runAction(async () => {
-                    await createSupervisedUser({
-                      name: profileName.trim(),
-                      role: profileRole,
-                      isAdult: profileIsAdult,
-                      avatarKey: profileAvatarKey,
-                      fortId: fortState.fort.id,
-                    });
-                    setProfileName('');
-                    setShowAddKidForm(false);
-                  }, 'Character added to the Fort!')
-                }
+                    try {
+                      await createSupervisedUser({
+                        name: profileName.trim(),
+                        role: profileRole,
+                        isAdult: profileIsAdult,
+                        avatarKey: profileAvatarKey,
+                        fortId: fortState.fort.id,
+                      });
+                      setProfileName('');
+                      setShowAddKidForm(false);
+                    } finally {
+                      setSavingKidForm(false);
+                    }
+                  }, 'Character added to the Fort!');
+                }}
               />
             </View>
           </View>

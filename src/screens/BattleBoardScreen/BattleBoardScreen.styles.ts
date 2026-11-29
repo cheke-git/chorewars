@@ -99,6 +99,31 @@ export const styles = StyleSheet.create({
     fontSize: Typography.caption,
     fontWeight: '600',
   },
+  setupNudgeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: 'rgba(11, 11, 74, 0.96)',
+    borderWidth: 1.5,
+    borderColor: Colors.brandOrange,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 12,
+  },
+  setupNudgeMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  setupNudgeTitle: {
+    color: Colors.textPrimary,
+    fontSize: Typography.label,
+    fontWeight: '800',
+  },
+  setupNudgeSub: {
+    color: Colors.textSecondary,
+    fontSize: Typography.caption,
+    fontWeight: '600',
+  },
   section: {
     gap: Spacing.sm,
   },

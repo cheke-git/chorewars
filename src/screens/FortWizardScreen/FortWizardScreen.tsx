@@ -16,6 +16,7 @@ import { generateStarterPlan, type StarterTaskTemplate } from '@/shared/template
 import {
   AVATAR_PRESETS,
   formatRecurrence,
+  needsProfileSetup,
   normalizeAvatarKey,
   type HomeType,
   type RecurrenceType,
@@ -74,7 +75,9 @@ export function FortWizardScreen() {
   const [hasPets, setHasPets] = useState(false);
 
   // Step 2: Squad & CoCh PIN
-  const [cochName, setCochName] = useState(session?.user.name ?? 'Commander');
+  const [cochName, setCochName] = useState(
+    session?.user && !needsProfileSetup(session.user) ? session.user.name : ''
+  );
   const [cochAvatar, setCochAvatar] = useState(
     normalizeAvatarKey(session?.user.avatarKey ?? AVATAR_PRESETS[0].key)
   );

@@ -414,4 +414,11 @@ export const styles = StyleSheet.create({
     fontSize: Typography.label,
     fontWeight: '600',
   },
+  setupHintText: {
+    color: Colors.brandOrange,
+    fontSize: Typography.caption,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 2,
+  },
 });

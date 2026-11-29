@@ -13,6 +13,14 @@ export type TaskRunStatus =
 export type RewardType = 'individual_goal' | 'bounty_pool';
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked';
 
+export const DEFAULT_TROOPER_NAME = 'New Trooper';
+
+export function needsProfileSetup(user: { name: string } | null | undefined): boolean {
+  if (!user) return false;
+  const trimmed = user.name.trim();
+  return trimmed.length === 0 || trimmed === DEFAULT_TROOPER_NAME;
+}
+
 export interface UserDTO {
   id: string;
   email: string | null;
