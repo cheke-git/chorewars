@@ -50,7 +50,11 @@ export async function POST(request: Request, params?: Record<string, string>) {
           .from(forts)
           .where(eq(forts.id, fortId))
           .limit(1),
-        db.select({ name: users.name }).from(users).where(eq(users.id, auth.userId)).limit(1),
+        db
+          .select({ name: users.name, email: users.email })
+          .from(users)
+          .where(eq(users.id, auth.userId))
+          .limit(1),
       ]);
 
       if (fortRow) {
@@ -58,6 +62,7 @@ export async function POST(request: Request, params?: Record<string, string>) {
           to: targetEmail,
           fortName: fortRow.name,
           invitedByName: inviterRow?.name ?? 'Commander',
+          invitedByEmail: inviterRow?.email ?? null,
           role: parsed.data.role,
           note,
           inviteCode: fortRow.inviteCode,

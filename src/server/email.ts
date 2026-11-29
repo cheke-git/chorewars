@@ -57,6 +57,7 @@ function renderBrandedEmail(params: {
   footerNote?: string;
 }): string {
   const appUrl = escapeHtml(getAppUrl());
+  const logoUrl = `${appUrl}/icons/ct-logo-full.png`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -71,9 +72,18 @@ function renderBrandedEmail(params: {
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:#0D1245;border:1px solid #262E6B;border-radius:16px;overflow:hidden;">
           <tr>
-            <td style="background-color:#080B32;padding:24px 28px;border-bottom:2px solid #FF5A00;">
-              <div style="font-size:12px;letter-spacing:2px;font-weight:800;color:#FF5A00;text-transform:uppercase;">CHORE TROOPERS HQ</div>
-              <h1 style="margin:8px 0 0 0;font-size:22px;line-height:28px;font-weight:800;color:#FFFFFF;">${escapeHtml(params.heading)}</h1>
+            <td style="background-color:#080B32;padding:20px 24px;border-bottom:2px solid #FF5A00;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="84" valign="middle" style="padding-right:16px;">
+                    <img src="${logoUrl}" alt="Chore Troopers" width="72" height="72" style="display:block;width:72px;height:72px;border:0;" />
+                  </td>
+                  <td valign="middle">
+                    <div style="font-size:11px;letter-spacing:2px;font-weight:800;color:#FF5A00;text-transform:uppercase;">CHORE TROOPERS HQ</div>
+                    <h1 style="margin:6px 0 0 0;font-size:21px;line-height:26px;font-weight:800;color:#FFFFFF;">${escapeHtml(params.heading)}</h1>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>
@@ -304,6 +314,7 @@ export async function sendFortInvitationEmail(params: {
   to: string;
   fortName: string;
   invitedByName: string;
+  invitedByEmail?: string | null;
   role: MembershipRole;
   note?: string | null;
   inviteCode: string;
@@ -312,17 +323,25 @@ export async function sendFortInvitationEmail(params: {
   const roleLabel = formatRoleLabel(params.role);
   const safeFortName = escapeHtml(params.fortName);
   const safeInviter = escapeHtml(params.invitedByName);
+  const cleanInviterEmail = params.invitedByEmail?.trim() || null;
+  const safeInviterEmail = cleanInviterEmail ? escapeHtml(cleanInviterEmail) : null;
+  const inviterText = cleanInviterEmail
+    ? `${params.invitedByName} (${cleanInviterEmail})`
+    : params.invitedByName;
+  const inviterHtml = safeInviterEmail
+    ? `<strong style="color:#FFFFFF;">${safeInviter}</strong> <span style="color:#94A3B8;">(${safeInviterEmail})</span>`
+    : `<strong style="color:#FFFFFF;">${safeInviter}</strong>`;
   const safeRole = escapeHtml(roleLabel);
   const safeCode = escapeHtml(params.inviteCode);
   const safeNote = params.note?.trim() ? escapeHtml(params.note.trim()) : null;
 
   const html = renderBrandedEmail({
-    preheader: `${params.invitedByName} invited you to join ${params.fortName} on Chore Troopers`,
+    preheader: `${inviterText} invited you to join ${params.fortName} on Chore Troopers`,
     heading: `You're invited to ${params.fortName}!`,
     greeting: `Hey there!`,
     bodyHtml: `
       <p style="margin:0 0 16px 0;font-size:15px;line-height:22px;color:#CBD5E1;">
-        <strong style="color:#FFFFFF;">${safeInviter}</strong> invited you to join
+        ${inviterHtml} invited you to join
         <strong style="color:#FFFFFF;">${safeFortName}</strong> on Chore Troopers as a
         <strong style="color:#FF5A00;">${safeRole}</strong>.
       </p>
@@ -345,11 +364,11 @@ export async function sendFortInvitationEmail(params: {
         </a>
       </div>
     `,
-    footerNote: `If you weren't expecting an invitation from ${params.invitedByName}, you can safely ignore this email.`,
+    footerNote: `If you weren't expecting an invitation from ${inviterText}, you can safely ignore this email.`,
   });
 
   const text = [
-    `${params.invitedByName} invited you to join ${params.fortName} on Chore Troopers as a ${roleLabel}!`,
+    `${inviterText} invited you to join ${params.fortName} on Chore Troopers as a ${roleLabel}!`,
     ...(params.note?.trim() ? ['', `Note: "${params.note.trim()}"`] : []),
     '',
     `Sign in or create your account with ${params.to} at ${appUrl} to accept the invite automatically,`,
