@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   ACTIVE_USER_ID: 'ct_active_user_id',
   ACTIVE_FORT_ID: 'ct_active_fort_id',
   LOCKED_USER_ID: 'ct_locked_user_id',
+  SKIP_CELEBRATIONS: 'ct_skip_celebrations',
 } as const;
 
 export async function getStoredValue(key: string): Promise<string | null> {

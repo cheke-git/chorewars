@@ -11,6 +11,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  CelebrationOverlay,
+  type CelebrationSpec,
+} from '@/components/CelebrationOverlay/CelebrationOverlay';
 import { CharacterAvatar } from '@/components/CharacterAvatar/CharacterAvatar';
 import {
   EvolutionModal,
@@ -21,6 +25,7 @@ import { FortSwitcher } from '@/components/FortSwitcher/FortSwitcher';
 import { PinModal } from '@/components/PinModal/PinModal';
 import { TaskArtBadge } from '@/components/TaskArtBadge/TaskArtBadge';
 import { TaskEditModal } from '@/components/TaskEditModal/TaskEditModal';
+import { pickCelebrationVideoUrl } from '@/constants/celebrationVideos';
 import { Colors } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/context/ToastContext';
@@ -56,6 +61,7 @@ export function BattleBoardScreen() {
     activeMember,
     lockedUserId,
     cochUnlocked,
+    skipCelebrations,
     verifyGuardianPin,
     refreshFort,
     startTask,
@@ -83,6 +89,8 @@ export function BattleBoardScreen() {
     decision: 'approve' | 'reject';
   } | null>(null);
   const [ceremony, setCeremony] = useState<EvolutionCeremonySpec | null>(null);
+  const [celebration, setCelebration] = useState<CelebrationSpec | null>(null);
+  const lastCelebrationUrlRef = useRef<string | null>(null);
 
   const filterScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [filterScrollX, setFilterScrollX] = useState(0);
@@ -175,7 +183,9 @@ export function BattleBoardScreen() {
     }
   };
 
-  const handleComplete = async (taskId: string, xp: number) => {
+  const handleComplete = async (task: TaskDTO) => {
+    const taskId = task.id;
+    const xp = task.xp;
     setBusyTaskId(taskId);
     const prevRank = getRankInfo(activeUser.careerXp);
     const nextRank = getRankInfo(activeUser.careerXp + xp);
@@ -200,13 +210,36 @@ export function BattleBoardScreen() {
           toTier: nextTier,
           mode: 'claim',
         });
-      } else if (nextRank.id !== prevRank.id || nextRank.prestigeLevel > prevRank.prestigeLevel) {
-        showSuccess(
-          `RANK UP! ${activeUser.name} promoted to ${nextRank.title}! (+${xp} XP)`,
-          6500
-        );
       } else {
-        showSuccess(`Mission complete! +${xp} XP earned for ${activeUser.name}.`);
+        const rankedUp =
+          nextRank.id !== prevRank.id || nextRank.prestigeLevel > prevRank.prestigeLevel;
+        if (rankedUp) {
+          showSuccess(
+            `RANK UP! ${activeUser.name} promoted to ${nextRank.title}! (+${xp} XP)`,
+            6500
+          );
+        } else {
+          showSuccess(`Mission complete! +${xp} XP earned for ${activeUser.name}.`);
+        }
+
+        if (!skipCelebrations) {
+          const videoUrl = pickCelebrationVideoUrl(
+            activeUser.avatarKey,
+            activeUser.claimedArtTier,
+            lastCelebrationUrlRef.current
+          );
+          if (videoUrl) {
+            lastCelebrationUrlRef.current = videoUrl;
+            setCelebration({
+              id: `${taskId}-${Date.now()}`,
+              videoUrl,
+              taskTitle: task.title,
+              xp,
+              playerName: activeUser.name,
+              rankUpTitle: rankedUp ? nextRank.title : null,
+            });
+          }
+        }
       }
     } catch (err) {
       showError(err instanceof Error ? err.message : 'Could not complete mission.');
@@ -404,7 +437,7 @@ export function BattleBoardScreen() {
                         </Pressable>
                         <Pressable
                           disabled={isBusy}
-                          onPress={() => handleComplete(task.id, task.xp)}
+                          onPress={() => handleComplete(task)}
                           style={styles.primaryActionBtn}>
                           <Text style={styles.primaryActionText}>
                             {isBusy
@@ -712,7 +745,7 @@ export function BattleBoardScreen() {
                               </Pressable>
                               <Pressable
                                 disabled={isBusy}
-                                onPress={() => handleComplete(task.id, task.xp)}
+                                onPress={() => handleComplete(task)}
                                 style={styles.gridDoneBtn}>
                                 <Text style={styles.gridDoneText}>{isBusy ? '...' : 'Done'}</Text>
                               </Pressable>
@@ -810,6 +843,8 @@ export function BattleBoardScreen() {
             showSuccess(`Tier ${toTier} armor equipped!`, 6000);
           }}
         />
+
+        <CelebrationOverlay celebration={celebration} onClose={() => setCelebration(null)} />
       </SafeAreaView>
     </FortBackground>
   );

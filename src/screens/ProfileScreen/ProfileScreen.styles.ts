@@ -421,4 +421,14 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 2,
   },
+  prefRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+  },
+  prefMeta: {
+    flex: 1,
+    gap: 2,
+  },
 });

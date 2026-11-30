@@ -121,6 +121,8 @@ interface AppContextValue {
   isCochOfCurrentFort: boolean;
   lockedUserId: string | null;
   cochUnlocked: boolean;
+  skipCelebrations: boolean;
+  setSkipCelebrations: (skip: boolean) => Promise<void>;
   login: (email: string, password: string) => Promise<SessionPayloadDTO>;
   register: (
     email: string,
@@ -221,6 +223,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lockedUserId, setLockedUserId] = useState<string | null>(null);
   const [cochUnlocked, setCochUnlocked] = useState(false);
   const [verifiedPin, setVerifiedPin] = useState<string | null>(null);
+  const [skipCelebrations, setSkipCelebrationsState] = useState(false);
 
   const loadFortById = useCallback(async (authToken: string, fortId: string) => {
     const state = await apiRequest<FortStateDTO>(`/api/forts/${fortId}`, { token: authToken });
@@ -270,16 +273,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     async function hydrate() {
       try {
-        const [savedToken, savedLockedId, savedUserId, savedFortId] = await Promise.all([
-          getStoredValue(STORAGE_KEYS.AUTH_TOKEN),
-          getStoredValue(STORAGE_KEYS.LOCKED_USER_ID),
-          getStoredValue(STORAGE_KEYS.ACTIVE_USER_ID),
-          getStoredValue(STORAGE_KEYS.ACTIVE_FORT_ID),
-        ]);
+        const [savedToken, savedLockedId, savedUserId, savedFortId, savedSkipAnim] =
+          await Promise.all([
+            getStoredValue(STORAGE_KEYS.AUTH_TOKEN),
+            getStoredValue(STORAGE_KEYS.LOCKED_USER_ID),
+            getStoredValue(STORAGE_KEYS.ACTIVE_USER_ID),
+            getStoredValue(STORAGE_KEYS.ACTIVE_FORT_ID),
+            getStoredValue(STORAGE_KEYS.SKIP_CELEBRATIONS),
+          ]);
 
         if (!mounted) return;
         if (savedLockedId) {
           setLockedUserId(savedLockedId);
+        }
+        if (savedSkipAnim === 'true') {
+          setSkipCelebrationsState(true);
         }
 
         if (!savedToken) {
@@ -500,6 +508,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const lockCoch = useCallback(() => {
     setCochUnlocked(false);
     setVerifiedPin(null);
+  }, []);
+
+  const setSkipCelebrations = useCallback(async (skip: boolean) => {
+    setSkipCelebrationsState(skip);
+    await setStoredValue(STORAGE_KEYS.SKIP_CELEBRATIONS, skip ? 'true' : 'false');
   }, []);
 
   const updateMe = useCallback(
@@ -1010,6 +1023,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isCochOfCurrentFort,
       lockedUserId,
       cochUnlocked,
+      skipCelebrations,
+      setSkipCelebrations,
       login,
       register,
       verifyEmail,
@@ -1065,6 +1080,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isCochOfCurrentFort,
       lockedUserId,
       cochUnlocked,
+      skipCelebrations,
+      setSkipCelebrations,
       login,
       register,
       verifyEmail,

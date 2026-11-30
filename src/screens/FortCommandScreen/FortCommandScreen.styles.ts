@@ -147,6 +147,38 @@ export const styles = StyleSheet.create({
     color: Colors.textPrimary,
     fontSize: Typography.body,
   },
+  xpReviewRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: Spacing.md,
+    marginTop: 2,
+  },
+  xpField: {
+    flex: 1,
+    gap: 4,
+  },
+  reviewToggleBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 8,
+    minHeight: 46,
+  },
+  reviewToggleBoxActive: {
+    borderColor: '#F59E0B',
+    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+  },
+  reviewToggleText: {
+    color: Colors.textPrimary,
+    fontSize: Typography.label,
+    fontWeight: '700',
+  },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

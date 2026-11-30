@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton/PrimaryButton';
 import { TaskArtBadge } from '@/components/TaskArtBadge/TaskArtBadge';
@@ -86,6 +86,30 @@ export function MissionsTab({ saving, runAction }: MissionsTabProps) {
               style={styles.input}
             />
 
+            <View style={styles.xpReviewRow}>
+              <View style={styles.xpField}>
+                <Text style={styles.label}>XP Value</Text>
+                <TextInput
+                  value={taskXp}
+                  onChangeText={(v) => setTaskXp(v.replace(/[^0-9]/g, ''))}
+                  keyboardType="number-pad"
+                  style={styles.input}
+                />
+              </View>
+              <View
+                style={[
+                  styles.reviewToggleBox,
+                  taskValidationMode !== 'honor' && styles.reviewToggleBoxActive,
+                ]}>
+                <Text style={styles.reviewToggleText}>Needs Review</Text>
+                <Switch
+                  value={taskValidationMode !== 'honor'}
+                  onValueChange={(val) => setTaskValidationMode(val ? 'review' : 'honor')}
+                  trackColor={{ false: Colors.border, true: '#F59E0B' }}
+                />
+              </View>
+            </View>
+
             <Text style={styles.label}>Illustration</Text>
             <TaskArtPicker selectedKey={taskCategoryKey} onSelect={setTaskCategoryKey} />
 
@@ -113,14 +137,6 @@ export function MissionsTab({ saving, runAction }: MissionsTabProps) {
               ))}
             </View>
 
-            <Text style={styles.label}>XP Value</Text>
-            <TextInput
-              value={taskXp}
-              onChangeText={(v) => setTaskXp(v.replace(/[^0-9]/g, ''))}
-              keyboardType="number-pad"
-              style={styles.input}
-            />
-
             <Text style={styles.label}>Cadence</Text>
             <View style={styles.chipRow}>
               {RECURRENCE_OPTIONS.map((opt) => (
@@ -134,32 +150,6 @@ export function MissionsTab({ saving, runAction }: MissionsTabProps) {
                   </Text>
                 </Pressable>
               ))}
-            </View>
-
-            <Text style={styles.label}>Verification</Text>
-            <View style={styles.chipRow}>
-              <Pressable
-                onPress={() => setTaskValidationMode('honor')}
-                style={[styles.chip, taskValidationMode === 'honor' && styles.chipActive]}>
-                <Text
-                  style={[
-                    styles.chipText,
-                    taskValidationMode === 'honor' && styles.chipTextActive,
-                  ]}>
-                  Honor (Instant XP)
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setTaskValidationMode('review')}
-                style={[styles.chip, taskValidationMode !== 'honor' && styles.chipActive]}>
-                <Text
-                  style={[
-                    styles.chipText,
-                    taskValidationMode !== 'honor' && styles.chipTextActive,
-                  ]}>
-                  Needs Review
-                </Text>
-              </Pressable>
             </View>
 
             <Text style={styles.label}>Assign To (or leave Open)</Text>

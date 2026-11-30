@@ -44,3 +44,6 @@ example
 
 # Vercel
 .vercel
+
+# Celebration videos are served from Cloudflare R2 (media.choretroopers.com), not bundled in git
+assets/videos/celebrations/

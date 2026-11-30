@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton/PrimaryButton';
 import { TaskArtPicker } from '@/components/TaskArtPicker/TaskArtPicker';
@@ -130,14 +130,30 @@ function TaskEditForm({ task, areas, members, onClose, onSave, onArchive }: Task
           style={styles.input}
         />
 
-        <Text style={styles.label}>XP Value</Text>
-        <TextInput
-          value={xp}
-          onChangeText={(value) => setXp(value.replace(/[^0-9]/g, ''))}
-          keyboardType="number-pad"
-          maxLength={4}
-          style={styles.input}
-        />
+        <View style={styles.xpReviewRow}>
+          <View style={styles.xpField}>
+            <Text style={styles.label}>XP Value</Text>
+            <TextInput
+              value={xp}
+              onChangeText={(value) => setXp(value.replace(/[^0-9]/g, ''))}
+              keyboardType="number-pad"
+              maxLength={4}
+              style={styles.input}
+            />
+          </View>
+          <View
+            style={[
+              styles.reviewToggleBox,
+              validationMode !== 'honor' && styles.reviewToggleBoxActive,
+            ]}>
+            <Text style={styles.reviewToggleText}>Needs Review</Text>
+            <Switch
+              value={validationMode !== 'honor'}
+              onValueChange={(val) => setValidationMode(val ? 'review' : 'honor')}
+              trackColor={{ false: Colors.border, true: '#F59E0B' }}
+            />
+          </View>
+        </View>
 
         <Text style={styles.label}>Illustration</Text>
         <TaskArtPicker selectedKey={categoryKey} onSelect={setCategoryKey} />
@@ -174,24 +190,6 @@ function TaskEditForm({ task, areas, members, onClose, onSave, onArchive }: Task
               </Text>
             </Pressable>
           ))}
-        </View>
-
-        <Text style={styles.label}>Verification</Text>
-        <View style={styles.chipRow}>
-          <Pressable
-            onPress={() => setValidationMode('honor')}
-            style={[styles.chip, validationMode === 'honor' && styles.chipActive]}>
-            <Text style={[styles.chipText, validationMode === 'honor' && styles.chipTextActive]}>
-              Honor (Instant XP)
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setValidationMode('review')}
-            style={[styles.chip, validationMode !== 'honor' && styles.chipActive]}>
-            <Text style={[styles.chipText, validationMode !== 'honor' && styles.chipTextActive]}>
-              Needs Review
-            </Text>
-          </Pressable>
         </View>
 
         <Text style={styles.label}>Assign To</Text>

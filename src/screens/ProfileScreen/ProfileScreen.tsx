@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CharacterAvatar } from '@/components/CharacterAvatar/CharacterAvatar';
@@ -29,6 +29,8 @@ export function ProfileScreen() {
     activeFortId,
     availableFortsForActiveUser,
     lockedUserId,
+    skipCelebrations,
+    setSkipCelebrations,
     refreshFort,
     selectFort,
     updateMe,
@@ -543,6 +545,28 @@ export function ProfileScreen() {
                   </View>
                 </>
               ) : null}
+            </View>
+
+            {/* Device Preferences */}
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Preferences</Text>
+              <View style={styles.prefRow}>
+                <View style={styles.prefMeta}>
+                  <Text style={styles.fortName}>Skip Task Animations</Text>
+                  <Text style={styles.helperText}>
+                    {skipCelebrations
+                      ? 'Celebration videos are skipped after completing chores.'
+                      : 'Plays a celebration animation when you complete a chore.'}
+                  </Text>
+                </View>
+                <Switch
+                  value={skipCelebrations}
+                  onValueChange={(val) => {
+                    void setSkipCelebrations(val);
+                  }}
+                  trackColor={{ false: Colors.border, true: Colors.brandOrange }}
+                />
+              </View>
             </View>
 
             {/* Supervised Kids Control (Guardian only) */}
