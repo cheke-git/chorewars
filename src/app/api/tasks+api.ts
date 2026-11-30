@@ -14,6 +14,7 @@ const createTaskSchema = z.object({
     .enum(['daily', 'cooldown', 'weekly', 'monthly', 'one_off', 'on_demand'])
     .default('daily'),
   cooldownDays: z.number().int().min(1).max(60).nullable().optional(),
+  validationMode: z.enum(['honor', 'review', 'photo']).default('honor'),
   assignedUserId: z.string().uuid().nullable().optional(),
 });
 
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
       recurrenceType: parsed.data.recurrenceType,
       cooldownDays:
         parsed.data.recurrenceType === 'cooldown' ? (parsed.data.cooldownDays ?? 3) : null,
-      validationMode: 'honor',
+      validationMode: parsed.data.validationMode,
       assignedUserId: parsed.data.assignedUserId ?? null,
     });
 

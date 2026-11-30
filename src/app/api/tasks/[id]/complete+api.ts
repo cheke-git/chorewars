@@ -36,6 +36,22 @@ export async function POST(request: Request, params?: Record<string, string>) {
 
     const membership = await requireFortMembership(task.fortId, parsed.data.userId);
 
+    const [existingPending] = await db
+      .select({ id: taskRuns.id })
+      .from(taskRuns)
+      .where(
+        and(
+          eq(taskRuns.taskId, taskId),
+          eq(taskRuns.fortId, task.fortId),
+          eq(taskRuns.status, 'pending_review')
+        )
+      )
+      .limit(1);
+
+    if (existingPending) {
+      throw new HttpError('This mission is already waiting for reviewer approval.', 409);
+    }
+
     const [activeRun] = await db
       .select()
       .from(taskRuns)
@@ -51,6 +67,12 @@ export async function POST(request: Request, params?: Record<string, string>) {
     const now = new Date();
     const comment = parsed.data.comment?.trim() || null;
 
+    // Recruits submitting a Needs Review mission wait for Reviewer/CoCh approval before XP lands.
+    // Reviewers and CoCh auto-approve their own completions.
+    const needsReview = task.validationMode !== 'honor' && membership.role === 'recruit';
+    const nextStatus = needsReview ? 'pending_review' : 'approved';
+    const xpAwarded = needsReview ? 0 : task.xp;
+
     if (activeRun) {
       const durationSeconds = Math.max(
         1,
@@ -60,10 +82,10 @@ export async function POST(request: Request, params?: Record<string, string>) {
         .update(taskRuns)
         .set({
           userId: parsed.data.userId,
-          status: 'approved',
+          status: nextStatus,
           completedAt: now,
           durationSeconds,
-          xpAwarded: task.xp,
+          xpAwarded,
           comment,
         })
         .where(eq(taskRuns.id, activeRun.id));
@@ -72,33 +94,35 @@ export async function POST(request: Request, params?: Record<string, string>) {
         taskId: task.id,
         fortId: task.fortId,
         userId: parsed.data.userId,
-        status: 'approved',
+        status: nextStatus,
         startedAt: now,
         completedAt: now,
         durationSeconds: 0,
-        xpAwarded: task.xp,
+        xpAwarded,
         comment,
       });
     }
 
-    // Increment BOTH global Career XP and per-Fort XP
-    await Promise.all([
-      db
-        .update(users)
-        .set({ careerXp: sql`${users.careerXp} + ${task.xp}` })
-        .where(eq(users.id, parsed.data.userId)),
-      db
-        .update(fortMemberships)
-        .set({ fortXp: sql`${fortMemberships.fortXp} + ${task.xp}` })
-        .where(eq(fortMemberships.id, membership.id)),
-    ]);
+    if (!needsReview) {
+      // Increment BOTH global Career XP and per-Fort XP immediately
+      await Promise.all([
+        db
+          .update(users)
+          .set({ careerXp: sql`${users.careerXp} + ${task.xp}` })
+          .where(eq(users.id, parsed.data.userId)),
+        db
+          .update(fortMemberships)
+          .set({ fortXp: sql`${fortMemberships.fortXp} + ${task.xp}` })
+          .where(eq(fortMemberships.id, membership.id)),
+      ]);
+    }
 
     const [fortState, session] = await Promise.all([
       buildFortState(task.fortId),
       buildSessionPayload(auth.userId),
     ]);
 
-    return Response.json({ fortState, session });
+    return Response.json({ fortState, session, runStatus: nextStatus });
   } catch (error) {
     return handleApiError(error);
   }

@@ -14,6 +14,7 @@ const updateTaskSchema = z.object({
     .enum(['daily', 'cooldown', 'weekly', 'monthly', 'one_off', 'on_demand'])
     .optional(),
   cooldownDays: z.number().int().min(1).max(60).nullable().optional(),
+  validationMode: z.enum(['honor', 'review', 'photo']).optional(),
   assignedUserId: z.string().uuid().nullable().optional(),
 });
 
@@ -49,6 +50,9 @@ export async function PATCH(request: Request, params?: Record<string, string>) {
           : null;
     } else if (parsed.data.cooldownDays !== undefined) {
       updates.cooldownDays = parsed.data.cooldownDays;
+    }
+    if (parsed.data.validationMode !== undefined) {
+      updates.validationMode = parsed.data.validationMode;
     }
     if (parsed.data.assignedUserId !== undefined) {
       updates.assignedUserId = parsed.data.assignedUserId;

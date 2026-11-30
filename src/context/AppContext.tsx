@@ -17,6 +17,7 @@ import type {
   RecurrenceType,
   SessionPayloadDTO,
   UserDTO,
+  ValidationMode,
 } from '@/shared/types';
 
 export interface SetupFortPayload {
@@ -64,6 +65,7 @@ export interface CreateTaskPayload {
   xp: number;
   recurrenceType: RecurrenceType;
   cooldownDays?: number | null;
+  validationMode?: ValidationMode;
   assignedUserId?: string | null;
 }
 
@@ -74,6 +76,7 @@ export interface UpdateTaskPayload {
   xp?: number;
   recurrenceType?: RecurrenceType;
   cooldownDays?: number | null;
+  validationMode?: ValidationMode;
   assignedUserId?: string | null;
 }
 
@@ -179,7 +182,12 @@ interface AppContextValue {
     userIds?: string[]
   ) => Promise<void>;
   startTask: (taskId: string) => Promise<void>;
-  completeTask: (taskId: string, comment?: string) => Promise<void>;
+  completeTask: (taskId: string, comment?: string) => Promise<'approved' | 'pending_review'>;
+  reviewTaskRun: (
+    runId: string,
+    decision: 'approve' | 'reject',
+    reviewNote?: string
+  ) => Promise<void>;
   cancelTask: (taskId: string) => Promise<void>;
   undoTask: (taskId: string) => Promise<void>;
   createArea: (name: string, defaultXp: number, categoryKey?: string) => Promise<void>;
@@ -804,13 +812,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const completeTask = useCallback(
-    async (taskId: string, comment?: string) => {
+    async (taskId: string, comment?: string): Promise<'approved' | 'pending_review'> => {
+      if (!token || !activeUser) throw new Error('Select a Character first.');
+      const result = await apiRequest<{
+        fortState: FortStateDTO;
+        session: SessionPayloadDTO;
+        runStatus?: 'approved' | 'pending_review';
+      }>(`/api/tasks/${taskId}/complete`, {
+        method: 'POST',
+        body: { userId: activeUser.id, comment },
+        token,
+      });
+      setFortState(result.fortState);
+      setSession(result.session);
+      return result.runStatus ?? 'approved';
+    },
+    [activeUser, token]
+  );
+
+  const reviewTaskRun = useCallback(
+    async (runId: string, decision: 'approve' | 'reject', reviewNote?: string) => {
       if (!token || !activeUser) throw new Error('Select a Character first.');
       const result = await apiRequest<{ fortState: FortStateDTO; session: SessionPayloadDTO }>(
-        `/api/tasks/${taskId}/complete`,
+        `/api/task-runs/${runId}/review`,
         {
           method: 'POST',
-          body: { userId: activeUser.id, comment },
+          body: {
+            decision,
+            actingUserId: activeUser.id,
+            reviewNote: reviewNote?.trim() || undefined,
+          },
           token,
         }
       );
@@ -1009,6 +1040,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       respondToInvitation,
       startTask,
       completeTask,
+      reviewTaskRun,
       cancelTask,
       undoTask,
       createArea,
@@ -1063,6 +1095,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       respondToInvitation,
       startTask,
       completeTask,
+      reviewTaskRun,
       cancelTask,
       undoTask,
       createArea,

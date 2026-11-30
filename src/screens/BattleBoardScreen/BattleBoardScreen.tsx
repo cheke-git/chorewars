@@ -29,6 +29,7 @@ import {
   getRankInfo,
   needsProfileSetup,
   type FortMemberDTO,
+  type PendingReviewRunDTO,
   type TaskDTO,
 } from '@/shared/types';
 
@@ -43,11 +44,13 @@ function getTaskSortPriority(task: TaskDTO, activeUserId: string): number {
   if (task.isAvailable) return 0;
   if (task.activeRun?.userId === activeUserId) return 1;
   if (task.activeRun) return 2;
-  return 3;
+  if (task.pendingReviewRun) return 3;
+  return 4;
 }
 
 export function BattleBoardScreen() {
   const {
+    session,
     fortState,
     activeUser,
     activeMember,
@@ -57,6 +60,7 @@ export function BattleBoardScreen() {
     refreshFort,
     startTask,
     completeTask,
+    reviewTaskRun,
     cancelTask,
     undoTask,
     updateTask,
@@ -68,10 +72,16 @@ export function BattleBoardScreen() {
 
   const [selectedFilter, setSelectedFilter] = useState<string>(FILTER_TODO);
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
+  const [busyReviewId, setBusyReviewId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [commentByTask, setCommentByTask] = useState<Record<string, string>>({});
+  const [reviewNoteByRun, setReviewNoteByRun] = useState<Record<string, string>>({});
   const [editingTask, setEditingTask] = useState<TaskDTO | null>(null);
   const [pendingEditTask, setPendingEditTask] = useState<TaskDTO | null>(null);
+  const [pendingReviewAction, setPendingReviewAction] = useState<{
+    run: PendingReviewRunDTO;
+    decision: 'approve' | 'reject';
+  } | null>(null);
   const [ceremony, setCeremony] = useState<EvolutionCeremonySpec | null>(null);
 
   const filterScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -94,19 +104,21 @@ export function BattleBoardScreen() {
   const rank = getRankInfo(activeUser.careerXp);
   const fortXp = activeMember?.fortXp ?? 0;
   const isActiveUserCoch = Boolean(!activeUser.isSupervised && activeMember?.role === 'coch');
+  const canReview = activeMember?.role === 'coch' || activeMember?.role === 'reviewer';
   const hasPendingEvolution = rank.artTier > activeUser.claimedArtTier;
   const nextEvolutionTier = Math.min(rank.artTier, activeUser.claimedArtTier + 1);
 
   const myInProgressTasks = fortState.tasks.filter(
     (t) => t.activeRun?.userId === activeUser.id
   );
+  const pendingReviews = fortState.pendingReviews ?? [];
 
   const mineCount = fortState.tasks.filter((task) => task.assignedUserId === activeUser.id).length;
   const todoCount = fortState.tasks.filter(
-    (task) => task.isAvailable || Boolean(task.activeRun)
+    (task) => task.isAvailable || Boolean(task.activeRun) || Boolean(task.pendingReviewRun)
   ).length;
   const doneCount = fortState.tasks.filter(
-    (task) => !task.isAvailable && !task.activeRun
+    (task) => !task.isAvailable && !task.activeRun && !task.pendingReviewRun
   ).length;
   const generalCount = fortState.tasks.filter((task) => task.areaId === null).length;
 
@@ -120,8 +132,12 @@ export function BattleBoardScreen() {
   const visibleTasks = fortState.tasks
     .filter((task) => {
       if (activeFilter === FILTER_MINE) return task.assignedUserId === activeUser.id;
-      if (activeFilter === FILTER_TODO) return task.isAvailable || Boolean(task.activeRun);
-      if (activeFilter === FILTER_DONE) return !task.isAvailable && !task.activeRun;
+      if (activeFilter === FILTER_TODO) {
+        return task.isAvailable || Boolean(task.activeRun) || Boolean(task.pendingReviewRun);
+      }
+      if (activeFilter === FILTER_DONE) {
+        return !task.isAvailable && !task.activeRun && !task.pendingReviewRun;
+      }
       if (activeFilter === FILTER_GENERAL) return task.areaId === null;
       return task.areaId === activeFilter;
     })
@@ -165,13 +181,18 @@ export function BattleBoardScreen() {
     const nextRank = getRankInfo(activeUser.careerXp + xp);
     try {
       const comment = commentByTask[taskId]?.trim() || undefined;
-      await completeTask(taskId, comment);
+      const runStatus = await completeTask(taskId, comment);
       setCommentByTask((prev) => {
         const next = { ...prev };
         delete next[taskId];
         return next;
       });
-      if (nextRank.artTier > activeUser.claimedArtTier) {
+      if (runStatus === 'pending_review') {
+        showSuccess(
+          `Submitted for review! +${xp} XP will be awarded once a Reviewer approves.`,
+          6000
+        );
+      } else if (nextRank.artTier > activeUser.claimedArtTier) {
         const nextTier = Math.min(nextRank.artTier, activeUser.claimedArtTier + 1);
         setCeremony({
           user: { ...activeUser, careerXp: activeUser.careerXp + xp },
@@ -192,6 +213,37 @@ export function BattleBoardScreen() {
     } finally {
       setBusyTaskId(null);
     }
+  };
+
+  const executeReview = async (run: PendingReviewRunDTO, decision: 'approve' | 'reject') => {
+    setBusyReviewId(run.id);
+    try {
+      const note = reviewNoteByRun[run.id]?.trim() || undefined;
+      await reviewTaskRun(run.id, decision, note);
+      setReviewNoteByRun((prev) => {
+        const next = { ...prev };
+        delete next[run.id];
+        return next;
+      });
+      if (decision === 'approve') {
+        showSuccess(`Approved "${run.taskTitle}"! +${run.taskXp} XP awarded to ${run.userName}.`);
+      } else {
+        showSuccess(`Sent "${run.taskTitle}" back to ${run.userName} to finish up.`);
+      }
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Could not submit review.');
+    } finally {
+      setBusyReviewId(null);
+    }
+  };
+
+  const handleRequestReview = (run: PendingReviewRunDTO, decision: 'approve' | 'reject') => {
+    if (!canReview) return;
+    if (isActiveUserCoch && !cochUnlocked && session?.user.hasGuardianPin) {
+      setPendingReviewAction({ run, decision });
+      return;
+    }
+    void executeReview(run, decision);
   };
 
   const handleCancel = async (taskId: string) => {
@@ -355,7 +407,82 @@ export function BattleBoardScreen() {
                           onPress={() => handleComplete(task.id, task.xp)}
                           style={styles.primaryActionBtn}>
                           <Text style={styles.primaryActionText}>
-                            {isBusy ? 'Saving...' : `Complete (+${task.xp} XP)`}
+                            {isBusy
+                              ? 'Saving...'
+                              : task.validationMode !== 'honor' && activeMember?.role === 'recruit'
+                                ? `Submit for Review (+${task.xp} XP)`
+                                : `Complete (+${task.xp} XP)`}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+
+            {canReview && pendingReviews.length > 0 ? (
+              <View style={styles.section}>
+                <View style={styles.reviewSectionHeader}>
+                  <Feather name="shield" size={16} color="#FBBF24" />
+                  <Text style={styles.sectionTitle}>
+                    Needs Review ({pendingReviews.length})
+                  </Text>
+                </View>
+                {pendingReviews.map((run) => {
+                  const isBusy = busyReviewId === run.id;
+                  const submitter = memberById.get(run.userId);
+                  return (
+                    <View key={run.id} style={styles.reviewCard}>
+                      <View style={styles.activeTopRow}>
+                        <TaskArtBadge categoryKey={run.taskCategoryKey} size="sm" />
+                        <Text style={styles.activeTaskTitle}>{run.taskTitle}</Text>
+                        <Text style={styles.xpBadge}>+{run.taskXp} XP</Text>
+                      </View>
+                      <View style={styles.reviewSubmitterRow}>
+                        <CharacterAvatar
+                          name={run.userName}
+                          avatarKey={run.userAvatarKey}
+                          xpTotal={submitter?.careerXp ?? 0}
+                          claimedArtTier={submitter?.claimedArtTier ?? 1}
+                          size="sm"
+                          variant="hero"
+                        />
+                        <Text style={styles.reviewSubmitterText}>
+                          Submitted by {run.userName}
+                        </Text>
+                      </View>
+                      {run.comment ? (
+                        <Text style={styles.reviewPlayerComment}>&ldquo;{run.comment}&rdquo;</Text>
+                      ) : null}
+                      <TextInput
+                        value={reviewNoteByRun[run.id] ?? ''}
+                        onChangeText={(value) =>
+                          setReviewNoteByRun((prev) => ({ ...prev, [run.id]: value }))
+                        }
+                        placeholder="Optional feedback (e.g., check under the bed)"
+                        placeholderTextColor={Colors.textMuted}
+                        maxLength={240}
+                        editable={!isBusy}
+                        style={styles.commentInput}
+                      />
+                      <View style={styles.activeActions}>
+                        <Pressable
+                          disabled={isBusy}
+                          onPress={() => handleRequestReview(run, 'reject')}
+                          style={styles.reviewRejectBtn}
+                          accessibilityRole="button">
+                          <Text style={styles.reviewRejectText}>
+                            {isBusy ? '...' : 'Not Done Yet'}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          disabled={isBusy}
+                          onPress={() => handleRequestReview(run, 'approve')}
+                          style={styles.reviewApproveBtn}
+                          accessibilityRole="button">
+                          <Text style={styles.reviewApproveText}>
+                            {isBusy ? '...' : `Approve (+${run.taskXp} XP)`}
                           </Text>
                         </Pressable>
                       </View>
@@ -500,7 +627,8 @@ export function BattleBoardScreen() {
                       ? memberById.get(task.assignedUserId) ?? null
                       : null;
                     const inProgressByMe = task.activeRun?.userId === activeUser.id;
-                    const isCooldown = !task.isAvailable && !task.activeRun;
+                    const isPendingReview = Boolean(task.pendingReviewRun);
+                    const isCooldown = !task.isAvailable && !task.activeRun && !isPendingReview;
                     const canUndo =
                       isCooldown &&
                       Boolean(task.lastCompletedRun) &&
@@ -512,6 +640,7 @@ export function BattleBoardScreen() {
                         style={[
                           styles.gridCard,
                           inProgressByMe && styles.gridCardInProgress,
+                          isPendingReview && styles.gridCardPendingReview,
                           isCooldown && styles.gridCardCooldown,
                         ]}>
                         <View style={styles.gridArtStage}>
@@ -536,6 +665,13 @@ export function BattleBoardScreen() {
                             <Text style={styles.xpBadgeCompact}>+{task.xp}</Text>
                           </View>
 
+                          {task.validationMode !== 'honor' ? (
+                            <View style={styles.gridReviewBadge}>
+                              <Feather name="shield" size={10} color="#FBBF24" />
+                              <Text style={styles.gridReviewBadgeText}>Review</Text>
+                            </View>
+                          ) : null}
+
                           {isActiveUserCoch ? (
                             <Pressable
                               onPress={() => handleRequestEdit(task)}
@@ -552,6 +688,17 @@ export function BattleBoardScreen() {
                           <Text style={styles.gridTaskTitle} numberOfLines={2}>
                             {task.title}
                           </Text>
+
+                          {task.isAvailable && task.lastRejectedRun ? (
+                            <View style={styles.gridRejectedNote}>
+                              <Text style={styles.gridRejectedNoteText} numberOfLines={2}>
+                                ↩{' '}
+                                {task.lastRejectedRun.reviewNote
+                                  ? task.lastRejectedRun.reviewNote
+                                  : `Not done yet (${task.lastRejectedRun.reviewedByName})`}
+                              </Text>
+                            </View>
+                          ) : null}
 
                           {task.isAvailable ? (
                             <View style={styles.gridActions}>
@@ -574,6 +721,15 @@ export function BattleBoardScreen() {
                             <View style={styles.gridStatusPill}>
                               <Text style={styles.gridStatusText} numberOfLines={1}>
                                 {inProgressByMe ? 'Active ↑' : task.activeRun.userName}
+                              </Text>
+                            </View>
+                          ) : task.pendingReviewRun ? (
+                            <View style={styles.gridPendingPill}>
+                              <Feather name="clock" size={11} color="#FBBF24" />
+                              <Text style={styles.gridPendingText} numberOfLines={1}>
+                                {task.pendingReviewRun.userId === activeUser.id
+                                  ? 'In Review'
+                                  : `${task.pendingReviewRun.userName} • Review`}
                               </Text>
                             </View>
                           ) : canUndo ? (
@@ -611,14 +767,22 @@ export function BattleBoardScreen() {
         </ScrollView>
 
         <PinModal
-          visible={Boolean(pendingEditTask)}
-          onCancel={() => setPendingEditTask(null)}
+          visible={Boolean(pendingEditTask || pendingReviewAction)}
+          onCancel={() => {
+            setPendingEditTask(null);
+            setPendingReviewAction(null);
+          }}
           onVerify={async (pin) => {
             await verifyGuardianPin(pin);
-            const target = pendingEditTask;
+            const targetTask = pendingEditTask;
+            const targetReview = pendingReviewAction;
             setPendingEditTask(null);
-            if (target) {
-              setEditingTask(target);
+            setPendingReviewAction(null);
+            if (targetTask) {
+              setEditingTask(targetTask);
+            }
+            if (targetReview) {
+              await executeReview(targetReview.run, targetReview.decision);
             }
           }}
         />

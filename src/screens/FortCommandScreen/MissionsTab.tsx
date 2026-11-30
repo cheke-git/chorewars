@@ -8,7 +8,12 @@ import { TaskArtPicker } from '@/components/TaskArtPicker/TaskArtPicker';
 import { TaskEditModal } from '@/components/TaskEditModal/TaskEditModal';
 import { Colors } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
-import { formatRecurrence, type RecurrenceType, type TaskDTO } from '@/shared/types';
+import {
+  formatRecurrence,
+  type RecurrenceType,
+  type TaskDTO,
+  type ValidationMode,
+} from '@/shared/types';
 
 import { styles } from './FortCommandScreen.styles';
 
@@ -34,6 +39,7 @@ export function MissionsTab({ saving, runAction }: MissionsTabProps) {
   const [taskCategoryKey, setTaskCategoryKey] = useState('custom');
   const [taskXp, setTaskXp] = useState('15');
   const [taskRecurrence, setTaskRecurrence] = useState<RecurrenceType>('daily');
+  const [taskValidationMode, setTaskValidationMode] = useState<ValidationMode>('honor');
   const [taskAssigneeId, setTaskAssigneeId] = useState<string | null>(null);
 
   const [editingTask, setEditingTask] = useState<TaskDTO | null>(null);
@@ -130,6 +136,32 @@ export function MissionsTab({ saving, runAction }: MissionsTabProps) {
               ))}
             </View>
 
+            <Text style={styles.label}>Verification</Text>
+            <View style={styles.chipRow}>
+              <Pressable
+                onPress={() => setTaskValidationMode('honor')}
+                style={[styles.chip, taskValidationMode === 'honor' && styles.chipActive]}>
+                <Text
+                  style={[
+                    styles.chipText,
+                    taskValidationMode === 'honor' && styles.chipTextActive,
+                  ]}>
+                  Honor (Instant XP)
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setTaskValidationMode('review')}
+                style={[styles.chip, taskValidationMode !== 'honor' && styles.chipActive]}>
+                <Text
+                  style={[
+                    styles.chipText,
+                    taskValidationMode !== 'honor' && styles.chipTextActive,
+                  ]}>
+                  Needs Review
+                </Text>
+              </Pressable>
+            </View>
+
             <Text style={styles.label}>Assign To (or leave Open)</Text>
             <View style={styles.chipRow}>
               <Pressable
@@ -171,10 +203,12 @@ export function MissionsTab({ saving, runAction }: MissionsTabProps) {
                       xp: Math.max(1, Number.parseInt(taskXp, 10) || 10),
                       recurrenceType: taskRecurrence,
                       cooldownDays: taskRecurrence === 'cooldown' ? 3 : null,
+                      validationMode: taskValidationMode,
                       assignedUserId: taskAssigneeId,
                     });
                     setTaskTitle('');
                     setTaskCategoryKey('custom');
+                    setTaskValidationMode('honor');
                     setShowAddForm(false);
                   }, 'Mission added to the Battle Board!')
                 }
@@ -201,6 +235,7 @@ export function MissionsTab({ saving, runAction }: MissionsTabProps) {
                     <Text style={styles.itemTitle}>{task.title}</Text>
                     <Text style={styles.itemSub}>
                       {areaName} • {formatRecurrence(task.recurrenceType, task.cooldownDays)}
+                      {task.validationMode !== 'honor' ? ' • Needs Review' : ''}
                       {assigneeName ? ` • ${assigneeName}` : ''}
                     </Text>
                   </View>

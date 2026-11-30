@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { getDb, taskRuns, tasks } from '@/db';
@@ -41,13 +41,18 @@ export async function POST(request: Request, params?: Record<string, string>) {
         and(
           eq(taskRuns.taskId, taskId),
           eq(taskRuns.fortId, task.fortId),
-          eq(taskRuns.status, 'in_progress')
+          inArray(taskRuns.status, ['in_progress', 'pending_review'])
         )
       )
       .limit(1);
 
     if (existingRun) {
-      throw new HttpError('This mission is already in progress.', 409);
+      throw new HttpError(
+        existingRun.status === 'pending_review'
+          ? 'This mission is currently waiting for reviewer approval.'
+          : 'This mission is already in progress.',
+        409
+      );
     }
 
     const now = new Date();

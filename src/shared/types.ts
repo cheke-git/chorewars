@@ -2,7 +2,7 @@ export type HomeType = 'house' | 'apartment' | 'studio';
 export type MembershipRole = 'coch' | 'reviewer' | 'recruit';
 export type ProfileRole = MembershipRole;
 export type RecurrenceType = 'daily' | 'cooldown' | 'weekly' | 'monthly' | 'one_off' | 'on_demand';
-export type ValidationMode = 'honor' | 'photo';
+export type ValidationMode = 'honor' | 'review' | 'photo';
 export type TaskRunStatus =
   | 'in_progress'
   | 'pending_review'
@@ -130,6 +130,27 @@ export interface LastCompletedRunSummary {
   xpAwarded: number;
 }
 
+export interface PendingReviewRunDTO {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  taskCategoryKey: string;
+  taskXp: number;
+  userId: string;
+  userName: string;
+  userAvatarKey: string;
+  completedAt: string;
+  comment: string | null;
+}
+
+export interface LastRejectedRunSummary {
+  id: string;
+  userId: string;
+  reviewedByName: string;
+  reviewedAt: string;
+  reviewNote: string | null;
+}
+
 export interface TaskDTO {
   id: string;
   fortId: string;
@@ -143,7 +164,9 @@ export interface TaskDTO {
   assignedUserId: string | null;
   isActive: boolean;
   activeRun: ActiveRunSummary | null;
+  pendingReviewRun: PendingReviewRunDTO | null;
   lastCompletedRun: LastCompletedRunSummary | null;
+  lastRejectedRun: LastRejectedRunSummary | null;
   lastCompletedAt: string | null;
   nextAvailableAt: string | null;
   isAvailable: boolean;
@@ -179,6 +202,7 @@ export interface FortStateDTO {
   members: FortMemberDTO[];
   areas: AreaDTO[];
   tasks: TaskDTO[];
+  pendingReviews: PendingReviewRunDTO[];
   recentRuns: TaskRunDTO[];
   rewards: RewardDTO[];
   invitations: InvitationDTO[];

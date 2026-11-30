@@ -125,6 +125,11 @@ export const taskRuns = pgTable('task_runs', {
   xpAwarded: integer('xp_awarded').notNull().default(0),
   comment: text('comment'),
   proofPhotoUrl: text('proof_photo_url'),
+  reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id, {
+    onDelete: 'set null',
+  }),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  reviewNote: text('review_note'),
 });
 
 export const rewards = pgTable('rewards', {

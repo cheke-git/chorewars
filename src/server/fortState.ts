@@ -21,7 +21,9 @@ import type {
   InvitationDTO,
   InvitationStatus,
   LastCompletedRunSummary,
+  LastRejectedRunSummary,
   MembershipRole,
+  PendingReviewRunDTO,
   RecurrenceType,
   RewardDTO,
   RewardType,
@@ -386,6 +388,9 @@ export async function buildFortState(fortId: string): Promise<FortStateDTO> {
     ...new Set([
       ...membershipRows.map((m) => m.userId),
       ...fortRuns.map((r) => r.userId),
+      ...fortRuns
+        .map((r) => r.reviewedByUserId)
+        .filter((id): id is string => typeof id === 'string'),
       ...pendingInvites.map((i) => i.invitedByUserId),
     ]),
   ];
@@ -421,7 +426,10 @@ export async function buildFortState(fortId: string): Promise<FortStateDTO> {
     .filter((item): item is FortMemberDTO => item !== null);
 
   const activeRunByTask = new Map<string, ActiveRunSummary>();
+  const pendingReviewByTask = new Map<string, PendingReviewRunDTO>();
+  const pendingReviewDtos: PendingReviewRunDTO[] = [];
   const lastCompletedByTask = new Map<string, { date: Date; summary: LastCompletedRunSummary }>();
+  const lastRejectedByTask = new Map<string, { date: Date; summary: LastRejectedRunSummary }>();
 
   for (const run of fortRuns) {
     if (run.status === 'in_progress' && !activeRunByTask.has(run.taskId)) {
@@ -434,6 +442,28 @@ export async function buildFortState(fortId: string): Promise<FortStateDTO> {
         expiresAt: run.expiresAt ? run.expiresAt.toISOString() : null,
       });
     }
+    if (run.status === 'pending_review') {
+      const taskRow = taskMap.get(run.taskId);
+      if (taskRow) {
+        const runner = userMap.get(run.userId);
+        const dto: PendingReviewRunDTO = {
+          id: run.id,
+          taskId: run.taskId,
+          taskTitle: taskRow.title,
+          taskCategoryKey: taskRow.categoryKey,
+          taskXp: taskRow.xp,
+          userId: run.userId,
+          userName: runner?.name ?? 'Recruit',
+          userAvatarKey: runner?.avatarKey ?? 'kid-male',
+          completedAt: (run.completedAt ?? run.startedAt).toISOString(),
+          comment: run.comment,
+        };
+        pendingReviewDtos.push(dto);
+        if (!pendingReviewByTask.has(run.taskId)) {
+          pendingReviewByTask.set(run.taskId, dto);
+        }
+      }
+    }
     if (run.status === 'approved' && run.completedAt && !lastCompletedByTask.has(run.taskId)) {
       const runner = userMap.get(run.userId);
       lastCompletedByTask.set(run.taskId, {
@@ -444,6 +474,20 @@ export async function buildFortState(fortId: string): Promise<FortStateDTO> {
           userName: runner?.name ?? 'Recruit',
           completedAt: run.completedAt.toISOString(),
           xpAwarded: run.xpAwarded,
+        },
+      });
+    }
+    if (run.status === 'rejected' && !lastRejectedByTask.has(run.taskId)) {
+      const reviewedDate = run.reviewedAt ?? run.completedAt ?? run.startedAt;
+      const reviewer = run.reviewedByUserId ? userMap.get(run.reviewedByUserId) : null;
+      lastRejectedByTask.set(run.taskId, {
+        date: reviewedDate,
+        summary: {
+          id: run.id,
+          userId: run.userId,
+          reviewedByName: reviewer?.name ?? 'Reviewer',
+          reviewedAt: reviewedDate.toISOString(),
+          reviewNote: run.reviewNote,
         },
       });
     }
@@ -462,7 +506,14 @@ export async function buildFortState(fortId: string): Promise<FortStateDTO> {
   const taskDtos: TaskDTO[] = fortTasks.map((t) => {
     const recurrenceType = t.recurrenceType as RecurrenceType;
     const activeRun = activeRunByTask.get(t.id) ?? null;
+    const pendingReviewRun = pendingReviewByTask.get(t.id) ?? null;
     const lastCompleted = lastCompletedByTask.get(t.id) ?? null;
+    const lastRejected = lastRejectedByTask.get(t.id) ?? null;
+    const showRejected =
+      !activeRun &&
+      !pendingReviewRun &&
+      lastRejected !== null &&
+      (!lastCompleted || lastRejected.date > lastCompleted.date);
     const availability = computeNextAvailableAt(
       recurrenceType,
       t.cooldownDays,
@@ -482,12 +533,14 @@ export async function buildFortState(fortId: string): Promise<FortStateDTO> {
       assignedUserId: t.assignedUserId,
       isActive: t.isActive,
       activeRun,
+      pendingReviewRun,
       lastCompletedRun: lastCompleted?.summary ?? null,
+      lastRejectedRun: showRejected ? lastRejected.summary : null,
       lastCompletedAt: lastCompleted ? lastCompleted.date.toISOString() : null,
       nextAvailableAt: availability.nextAvailableAt
         ? availability.nextAvailableAt.toISOString()
         : null,
-      isAvailable: !activeRun && availability.isAvailable,
+      isAvailable: !activeRun && !pendingReviewRun && availability.isAvailable,
     };
   });
 
@@ -546,6 +599,7 @@ export async function buildFortState(fortId: string): Promise<FortStateDTO> {
     members,
     areas: areaDtos,
     tasks: taskDtos,
+    pendingReviews: pendingReviewDtos,
     recentRuns: recentRunDtos,
     rewards: rewardDtos,
     invitations: invitationDtos,

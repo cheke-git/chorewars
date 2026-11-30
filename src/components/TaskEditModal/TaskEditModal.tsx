@@ -6,7 +6,13 @@ import { PrimaryButton } from '@/components/PrimaryButton/PrimaryButton';
 import { TaskArtPicker } from '@/components/TaskArtPicker/TaskArtPicker';
 import { Colors } from '@/constants/theme';
 import type { UpdateTaskPayload } from '@/context/AppContext';
-import type { AreaDTO, FortMemberDTO, RecurrenceType, TaskDTO } from '@/shared/types';
+import type {
+  AreaDTO,
+  FortMemberDTO,
+  RecurrenceType,
+  TaskDTO,
+  ValidationMode,
+} from '@/shared/types';
 
 import { styles } from './TaskEditModal.styles';
 
@@ -42,6 +48,9 @@ function TaskEditForm({ task, areas, members, onClose, onSave, onArchive }: Task
   const [categoryKey, setCategoryKey] = useState(task.categoryKey || 'custom');
   const [areaId, setAreaId] = useState<string | null>(task.areaId);
   const [recurrenceType, setRecurrenceType] = useState<RecurrenceType>(task.recurrenceType);
+  const [validationMode, setValidationMode] = useState<ValidationMode>(
+    task.validationMode === 'honor' ? 'honor' : 'review'
+  );
   const [assignedUserId, setAssignedUserId] = useState<string | null>(task.assignedUserId);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -63,6 +72,7 @@ function TaskEditForm({ task, areas, members, onClose, onSave, onArchive }: Task
         areaId,
         recurrenceType,
         cooldownDays: recurrenceType === 'cooldown' ? (task.cooldownDays ?? 3) : null,
+        validationMode,
         assignedUserId,
       });
       onClose();
@@ -164,6 +174,24 @@ function TaskEditForm({ task, areas, members, onClose, onSave, onArchive }: Task
               </Text>
             </Pressable>
           ))}
+        </View>
+
+        <Text style={styles.label}>Verification</Text>
+        <View style={styles.chipRow}>
+          <Pressable
+            onPress={() => setValidationMode('honor')}
+            style={[styles.chip, validationMode === 'honor' && styles.chipActive]}>
+            <Text style={[styles.chipText, validationMode === 'honor' && styles.chipTextActive]}>
+              Honor (Instant XP)
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setValidationMode('review')}
+            style={[styles.chip, validationMode !== 'honor' && styles.chipActive]}>
+            <Text style={[styles.chipText, validationMode !== 'honor' && styles.chipTextActive]}>
+              Needs Review
+            </Text>
+          </Pressable>
         </View>
 
         <Text style={styles.label}>Assign To</Text>
