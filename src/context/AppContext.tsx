@@ -1,5 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { apiRequest } from '@/lib/api';
 import {
@@ -171,7 +180,12 @@ interface AppContextValue {
   leaveFort: (fortId: string, userId?: string) => Promise<void>;
   updateFort: (
     fortId: string,
-    payload: { name?: string; regenerateInviteCode?: boolean; isArchived?: boolean }
+    payload: {
+      name?: string;
+      timezone?: string;
+      regenerateInviteCode?: boolean;
+      isArchived?: boolean;
+    }
   ) => Promise<void>;
   updateMemberRole: (fortId: string, userId: string, role: MembershipRole) => Promise<void>;
   sendInvitation: (
@@ -458,6 +472,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [activeFortId, activeUserId, loadFortById, syncSelectionAfterSession, token]);
 
+  const lastAutoRefreshRef = useRef(0);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const triggerRefreshIfStale = () => {
+      const now = Date.now();
+      if (now - lastAutoRefreshRef.current < 10_000) return;
+      lastAutoRefreshRef.current = now;
+      void refreshFort().catch(() => {
+        // Silent background refresh
+      });
+    };
+
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const onVisibilityChange = () => {
+        if (document.visibilityState === 'visible') {
+          triggerRefreshIfStale();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    }
+
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        triggerRefreshIfStale();
+      }
+    });
+    return () => sub.remove();
+  }, [refreshFort, token]);
+
   const selectFort = useCallback(
     async (fortId: string) => {
       if (!token) return;
@@ -705,7 +751,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateFort = useCallback(
     async (
       fortId: string,
-      payload: { name?: string; regenerateInviteCode?: boolean; isArchived?: boolean }
+      payload: {
+        name?: string;
+        timezone?: string;
+        regenerateInviteCode?: boolean;
+        isArchived?: boolean;
+      }
     ) => {
       if (!token) throw new Error('Not authenticated.');
       const result = await apiRequest<FortMutationResponse>(`/api/forts/${fortId}`, {

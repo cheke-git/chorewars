@@ -18,6 +18,7 @@ import {
 
 const updateFortSchema = z.object({
   name: z.string().trim().min(2).max(60).optional(),
+  timezone: z.string().trim().min(1).max(64).optional(),
   regenerateInviteCode: z.boolean().optional(),
   isArchived: z.boolean().optional(),
 });
@@ -48,6 +49,14 @@ export async function PATCH(request: Request, params?: Record<string, string>) {
 
     const updates: Partial<typeof forts.$inferInsert> = {};
     if (parsed.data.name !== undefined) updates.name = parsed.data.name;
+    if (parsed.data.timezone !== undefined) {
+      try {
+        Intl.DateTimeFormat('en-US', { timeZone: parsed.data.timezone }).format(new Date());
+      } catch {
+        throw new HttpError('Invalid timezone.', 400);
+      }
+      updates.timezone = parsed.data.timezone;
+    }
     if (parsed.data.regenerateInviteCode) updates.inviteCode = generateInviteCode(6);
     if (parsed.data.isArchived !== undefined) updates.isArchived = parsed.data.isArchived;
 

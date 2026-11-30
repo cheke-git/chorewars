@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import {
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -363,6 +364,20 @@ export function BattleBoardScreen() {
                 <View style={styles.lockedBadge}>
                   <Text style={styles.lockedBadgeText}>Locked</Text>
                 </View>
+              ) : null}
+              {Platform.OS === 'web' ? (
+                <Pressable
+                  disabled={refreshing}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    void handleRefresh();
+                  }}
+                  style={[styles.webRefreshBtn, refreshing && styles.webRefreshBtnBusy]}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel="Refresh Battle Board">
+                  <Feather name="refresh-cw" size={15} color={Colors.textSecondary} />
+                </Pressable>
               ) : null}
             </Pressable>
 

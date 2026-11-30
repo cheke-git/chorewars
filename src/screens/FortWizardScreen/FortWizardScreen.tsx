@@ -11,6 +11,11 @@ import { PrimaryButton } from '@/components/PrimaryButton/PrimaryButton';
 import { TaskArtBadge } from '@/components/TaskArtBadge/TaskArtBadge';
 import { TaskArtPicker } from '@/components/TaskArtPicker/TaskArtPicker';
 import { Colors } from '@/constants/theme';
+import {
+  detectDeviceTimezone,
+  formatTimezoneLabel,
+  getTimezoneOptions,
+} from '@/constants/timezones';
 import { useApp } from '@/context/AppContext';
 import { generateStarterPlan, type StarterTaskTemplate } from '@/shared/templates';
 import {
@@ -73,6 +78,8 @@ export function FortWizardScreen() {
   const [hasKitchen, setHasKitchen] = useState(true);
   const [hasYard, setHasYard] = useState(true);
   const [hasPets, setHasPets] = useState(false);
+  const [timezone, setTimezone] = useState(() => detectDeviceTimezone());
+  const [showTzPicker, setShowTzPicker] = useState(false);
 
   // Step 2: Squad & CoCh PIN
   const [cochName, setCochName] = useState(
@@ -291,11 +298,6 @@ export function FortWizardScreen() {
           avatarKey: u.avatarKey,
         }));
 
-      const detectedTimezone =
-        typeof Intl !== 'undefined'
-          ? Intl.DateTimeFormat().resolvedOptions().timeZone
-          : undefined;
-
       await setupFort({
         name: fortName.trim(),
         homeType,
@@ -304,7 +306,7 @@ export function FortWizardScreen() {
         hasKitchen,
         hasYard,
         hasPets,
-        timezone: detectedTimezone || undefined,
+        timezone,
         cochName: cochName.trim(),
         cochAvatarKey: cochAvatar,
         cochPin: cochPin.length === 4 ? cochPin : undefined,
@@ -468,6 +470,43 @@ export function FortWizardScreen() {
                     onValueChange={setHasPets}
                     trackColor={{ false: Colors.border, true: Colors.brandOrange }}
                   />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <View style={styles.toggleRow}>
+                    <Text style={styles.label}>Fort Timezone (Daily reset)</Text>
+                    <Pressable
+                      onPress={() => setShowTzPicker((prev) => !prev)}
+                      hitSlop={6}
+                      accessibilityRole="button">
+                      <Text style={styles.signOutText}>
+                        {showTzPicker ? 'Done' : 'Change'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                  {!showTzPicker ? (
+                    <Text style={styles.helperText}>{formatTimezoneLabel(timezone)}</Text>
+                  ) : (
+                    <View style={styles.chipRow}>
+                      {getTimezoneOptions(timezone).map((opt) => (
+                        <Pressable
+                          key={opt.value}
+                          onPress={() => {
+                            setTimezone(opt.value);
+                            setShowTzPicker(false);
+                          }}
+                          style={[styles.chip, timezone === opt.value && styles.chipActive]}>
+                          <Text
+                            style={[
+                              styles.chipText,
+                              timezone === opt.value && styles.chipTextActive,
+                            ]}>
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
                 </View>
               </View>
             ) : null}

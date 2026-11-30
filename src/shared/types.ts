@@ -85,6 +85,7 @@ export interface FortDTO {
   hasKitchen: boolean;
   hasYard: boolean;
   hasPets: boolean;
+  timezone: string;
   inviteCode: string;
 }
 

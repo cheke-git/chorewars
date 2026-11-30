@@ -5,6 +5,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton/PrimaryButton';
 import { Colors } from '@/constants/theme';
+import { formatTimezoneLabel, getTimezoneOptions } from '@/constants/timezones';
 import { useApp } from '@/context/AppContext';
 
 import { styles } from './FortCommandScreen.styles';
@@ -20,6 +21,7 @@ export function FortSettingsTab({ saving, runAction }: FortSettingsTabProps) {
   const [fortNameDraft, setFortNameDraft] = useState<{ fortId: string; value: string } | null>(
     null
   );
+  const [showTzPicker, setShowTzPicker] = useState(false);
   const [newPin, setNewPin] = useState('');
   const [confirmArchiveFort, setConfirmArchiveFort] = useState(false);
 
@@ -53,6 +55,42 @@ export function FortSettingsTab({ saving, runAction }: FortSettingsTabProps) {
             }, 'Fort renamed!')
           }
         />
+
+        <View style={styles.divider} />
+        <View style={styles.cardHeaderRow}>
+          <Text style={styles.label}>Fort Timezone (Daily reset)</Text>
+          <Pressable
+            disabled={saving}
+            onPress={() => setShowTzPicker((prev) => !prev)}
+            style={styles.smallActionBtn}
+            accessibilityRole="button">
+            <Text style={styles.smallActionBtnText}>{showTzPicker ? 'Close' : 'Change'}</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.helperText}>{formatTimezoneLabel(fortState.fort.timezone)}</Text>
+        {showTzPicker ? (
+          <View style={styles.chipRow}>
+            {getTimezoneOptions(fortState.fort.timezone).map((opt) => {
+              const active = fortState.fort.timezone === opt.value;
+              return (
+                <Pressable
+                  key={opt.value}
+                  disabled={saving || active}
+                  onPress={() =>
+                    void runAction(async () => {
+                      await updateFort(fortState.fort.id, { timezone: opt.value });
+                      setShowTzPicker(false);
+                    }, `Timezone set to ${opt.label}!`)
+                  }
+                  style={[styles.chip, active && styles.chipActive]}>
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.card}>

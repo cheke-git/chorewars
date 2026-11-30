@@ -615,6 +615,7 @@ export async function buildFortState(fortId: string): Promise<FortStateDTO> {
       hasKitchen: fort.hasKitchen,
       hasYard: fort.hasYard,
       hasPets: fort.hasPets,
+      timezone: fort.timezone,
       inviteCode: fort.inviteCode,
     },
     members,

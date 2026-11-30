@@ -73,6 +73,19 @@ export const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
+  webRefreshBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  webRefreshBtnBusy: {
+    opacity: 0.45,
+  },
   evolutionBanner: {
     flexDirection: 'row',
     alignItems: 'center',
