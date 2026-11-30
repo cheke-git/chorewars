@@ -291,6 +291,11 @@ export function FortWizardScreen() {
           avatarKey: u.avatarKey,
         }));
 
+      const detectedTimezone =
+        typeof Intl !== 'undefined'
+          ? Intl.DateTimeFormat().resolvedOptions().timeZone
+          : undefined;
+
       await setupFort({
         name: fortName.trim(),
         homeType,
@@ -299,6 +304,7 @@ export function FortWizardScreen() {
         hasKitchen,
         hasYard,
         hasPets,
+        timezone: detectedTimezone || undefined,
         cochName: cochName.trim(),
         cochAvatarKey: cochAvatar,
         cochPin: cochPin.length === 4 ? cochPin : undefined,

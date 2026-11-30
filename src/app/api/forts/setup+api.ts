@@ -45,6 +45,7 @@ const setupSchema = z.object({
   hasKitchen: z.boolean(),
   hasYard: z.boolean(),
   hasPets: z.boolean(),
+  timezone: z.string().trim().min(1).max(64).optional(),
   cochName: z.string().trim().min(1).max(40).optional(),
   cochAvatarKey: z.string().min(1).optional(),
   cochPin: z
@@ -79,6 +80,16 @@ export async function POST(request: Request) {
       await db.update(users).set(userUpdates).where(eq(users.id, auth.userId));
     }
 
+    let validTimezone = 'America/New_York';
+    if (data.timezone) {
+      try {
+        Intl.DateTimeFormat('en-US', { timeZone: data.timezone }).format(new Date());
+        validTimezone = data.timezone;
+      } catch {
+        // Keep default if client sent an unrecognized timezone string.
+      }
+    }
+
     const [createdFort] = await db
       .insert(forts)
       .values({
@@ -90,6 +101,7 @@ export async function POST(request: Request) {
         hasKitchen: data.hasKitchen,
         hasYard: data.hasYard,
         hasPets: data.hasPets,
+        timezone: validTimezone,
         inviteCode: generateInviteCode(6),
       })
       .returning();

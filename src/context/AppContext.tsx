@@ -28,6 +28,7 @@ export interface SetupFortPayload {
   hasKitchen: boolean;
   hasYard: boolean;
   hasPets: boolean;
+  timezone?: string;
   cochName?: string;
   cochAvatarKey?: string;
   cochPin?: string;

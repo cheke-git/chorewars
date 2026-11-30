@@ -39,6 +39,7 @@ export const forts = pgTable('forts', {
   hasKitchen: boolean('has_kitchen').notNull().default(true),
   hasYard: boolean('has_yard').notNull().default(false),
   hasPets: boolean('has_pets').notNull().default(false),
+  timezone: text('timezone').notNull().default('America/New_York'),
   inviteCode: text('invite_code').notNull().unique(),
   isArchived: boolean('is_archived').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

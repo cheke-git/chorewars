@@ -279,10 +279,29 @@ export async function buildSessionPayload(sessionUserId: string): Promise<Sessio
   };
 }
 
+function getLocalDateKey(date: Date, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  }
+}
+
 export function computeNextAvailableAt(
   recurrenceType: RecurrenceType,
   cooldownDays: number | null,
-  lastCompleted: Date | null
+  lastCompleted: Date | null,
+  timeZone = 'America/New_York'
 ): { nextAvailableAt: Date | null; isAvailable: boolean } {
   if (recurrenceType === 'on_demand') {
     return { nextAvailableAt: null, isAvailable: true };
@@ -299,11 +318,12 @@ export function computeNextAvailableAt(
   }
 
   if (recurrenceType === 'daily') {
-    const nextDay = new Date(lastCompleted);
-    nextDay.setUTCHours(24, 0, 0, 0);
+    const lastKey = getLocalDateKey(lastCompleted, timeZone);
+    const nowKey = getLocalDateKey(now, timeZone);
+    const isAvailable = nowKey > lastKey;
     return {
-      nextAvailableAt: nextDay,
-      isAvailable: now >= nextDay,
+      nextAvailableAt: isAvailable ? null : new Date(now.getTime() + 60 * 60 * 1000),
+      isAvailable,
     };
   }
 
@@ -517,7 +537,8 @@ export async function buildFortState(fortId: string): Promise<FortStateDTO> {
     const availability = computeNextAvailableAt(
       recurrenceType,
       t.cooldownDays,
-      lastCompleted?.date ?? null
+      lastCompleted?.date ?? null,
+      fort.timezone
     );
 
     return {
